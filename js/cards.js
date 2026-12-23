@@ -63,6 +63,9 @@ export function songDetails(track) {
   return { el, ready };
 }
 
+// A line from the machine, on a side of its own.
+export const noteCard = (text) => h('div', { className: 'song note-card' }, h('p', {}, text));
+
 // The three small buttons stay put and point at whatever is playing.
 export function drawActions(el) {
   const spotify = link('#', h('img', { src: new URL('../img/spotify-logo.svg', import.meta.url).href, alt: 'Listen on Spotify', width: 76, height: 21 }), { className: 'main', 'data-button': 'main' });

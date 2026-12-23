@@ -1,11 +1,11 @@
-import { loadTape, clock } from './data.js';
-import { artistNames } from './data.js';
-import { drawJcard, markCurrent, songDetails, drawActions, fetchCover } from './cards.js';
+import { loadTape, clock, artistNames } from './data.js';
+import { drawJcard, markCurrent, songDetails, noteCard, drawActions, fetchCover } from './cards.js';
 import { createScene, DRUM } from './scene.js';
 import { createDeck } from './deck.js';
 import { createCounter } from './counter.js';
 import { roomFor } from './rooms.js';
 import { createSilentPlayer } from './player.js';
+import { createSpotifyPlayer } from './spotify.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const gsap = window.gsap;
@@ -37,7 +37,7 @@ function showTrack(track) {
 // The song you can hear. Its details sit on a drum in the machine, and the drum turns to a blank side
 // when the song goes and to the next one when it comes on.
 const drum = { at: 0, goal: 0, speed: 0, faces: new Map() };
-let heard = null;
+let heard = null, shown = null;
 function turnTo(el) {
   drum.goal += 1;
   for (const old of drum.faces.values()) old.inert = true;
@@ -52,7 +52,7 @@ function showDrum() {
     el.style.visibility = Math.abs(i - drum.at) < 1.2 ? '' : 'hidden';
     el.style.transform = `translateZ(${DRUM.axle(drum.at, h)}px) rotateX(${(i - drum.at) * DRUM.step}rad) translateZ(${DRUM.flat * h}px)`;
   }
-  view.drum(drum.at, (i) => drum.faces.has(i));
+  view.drum(drum.at, (i) => !!drum.faces.get(i)?.matches('.song:not(.note-card)'));
 }
 // A geared wheel: it gets going, runs at a steady speed and drops into place with a small knock.
 function runDrum(time, ms) {
@@ -66,20 +66,29 @@ function runDrum(time, ms) {
   if (Math.abs(drum.goal - drum.at) < 0.0008 && Math.abs(drum.speed) < 0.02) { drum.at = drum.goal; drum.speed = 0; }
   showDrum();
 }
-function reveal(track) {
-  if (track === heard) return;
-  if (heard) turnTo(null);
-  heard = track;
-  pointActions(track);
-  $('[data-no]').textContent = track ? `${track.side}${track.number}` : '';
-  $('[data-title]').textContent = track?.title ?? '';
-  $('[data-artist]').textContent = track ? artistNames(track) : '';
+const NOTES = {
+  blocked: () => 'Press play on Spotify, just below. Your browser wants the first press to come from you.',
+  missing: (track) => `${track.title} won't play here. Winding past it.`,
+  offline: () => 'Spotify didn\'t load. Check your connection, then press PLAY.',
+};
+function reveal(track, text = '') {
+  const next = text || track;
+  if (next === shown) return;
+  if (shown) turnTo(null);
+  shown = next;
+  heard = text ? null : track;
+  pointActions(heard);
+  $('[data-no]').textContent = heard ? `${heard.side}${heard.number}` : '';
+  $('[data-title]').textContent = heard?.title ?? '';
+  $('[data-artist]').textContent = heard ? artistNames(heard) : '';
+  $('[data-note]').textContent = text;
   const length = $('[data-length]');
-  length.classList.toggle('on', !!track);
-  if (!track) return;
+  length.classList.toggle('on', !!heard);
+  if (text) turnTo(noteCard(text));
+  if (!heard) return;
   length.textContent = clock(track.seconds);
   const { el, ready } = songDetails(track);
-  ready.then(() => { if (heard === track) turnTo(el); });
+  ready.then(() => { if (shown === track) turnTo(el); });
 }
 
 let shownTime = '', counter = null;
@@ -215,18 +224,23 @@ function changeRoom(track) {
   gsap.to(fade, { t: 1, duration: 10, ease: 'sine.inOut', overwrite: true, onUpdate: () => step(fade.t) });
 }
 counter = createCounter(view.counter);
+// ?speed=40 or ?silent runs the machine without Spotify, for checking it.
+const silent = query.has('speed') || query.has('silent');
+const player = silent ? createSilentPlayer({ speed: Number(query.get('speed')) || 1 }) : createSpotifyPlayer({ slot: $('#player'), first: start });
+window.tapePlayer = player;
 deck = createDeck({
   tape, view, layout, track: start,
-  player: createSilentPlayer({ speed: Number(query.get('speed')) || 1 }),
-  onChange({ state, ended, keyDown, track, position, loaded }) {
+  player,
+  onChange({ state, ended, note, keyDown, track, position, loaded }) {
     showTrack(track);
     showTime(position, track);
     view.slider(position / track.seconds);
     room.dataset.state = state;
     view.still(state !== 'playing' || calm.matches);
     // Nothing shows until the tape is in and turning. Pausing or scrubbing leaves the song up.
-    if (state === 'playing') { reveal(track); if (track !== roomTrack) changeRoom(track); }
-    else if (track !== heard || !['stopped', 'winding'].includes(state)) reveal(null);
+    if (note) reveal(null, NOTES[note](track));
+    else if (state === 'playing') { reveal(track); if (track !== roomTrack) changeRoom(track); }
+    else if (track !== heard || !['stopped', 'winding', 'cueing'].includes(state)) reveal(null);
     room.classList.toggle('ended', ended);
     inDeck = loaded;
     placeTape();

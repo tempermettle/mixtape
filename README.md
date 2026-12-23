@@ -9,9 +9,10 @@ Preview it with `node scripts/serve.mjs`, then open http://127.0.0.1:5210.
 - `js/rooms.js` sets the daylight for each song. The wall stays the same; edit a line to change how that song is lit.
 - `js/wall.js` draws that light: window, blinds, leaves, rain and so on.
 - `js/counter.js` rolls the number wheels on the timer.
-- `js/player.js` keeps time without sound for now. Spotify takes its place next.
+- `js/spotify.js` plays the songs through Spotify's own player, in the slot under the keys. Signed out, Spotify plays short previews.
+- `js/player.js` lists the calls every player has to offer, and holds a silent one for checking the machine.
 - `js/vendor/three.min.js` is built from `scripts/three-entry.js` with esbuild. Add to that list if the scene needs more of Three.js.
 
-For checking: `?song=mind-loaded` cues a song, and `?speed=40` plays 40 times faster.
+For checking: `?song=mind-loaded` cues a song, `?silent` runs the machine without Spotify, and `?speed=40` does that 40 times faster.
 
 The wood, wall and lighting are CC0. See `assets/CREDITS.md`.

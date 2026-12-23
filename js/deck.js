@@ -8,12 +8,13 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const NEXT = {
   ejected: ['inserting', 'flipping'],
-  inserting: ['stopped', 'playing', 'winding', 'ejecting', 'flipping'],
-  stopped: ['playing', 'winding', 'ejecting', 'flipping'],
-  playing: ['stopped', 'winding', 'ejecting', 'flipping'],
-  winding: ['playing', 'stopped', 'ejecting', 'flipping'],
+  inserting: ['stopped', 'cueing', 'winding', 'ejecting', 'flipping'],
+  stopped: ['cueing', 'winding', 'ejecting', 'flipping'],
+  cueing: ['playing', 'stopped', 'winding', 'ejecting', 'flipping'], // PLAY is down, waiting for the first note
+  playing: ['cueing', 'stopped', 'winding', 'ejecting', 'flipping'],
+  winding: ['cueing', 'stopped', 'ejecting', 'flipping'],
   ejecting: ['ejected', 'inserting', 'flipping'],
-  flipping: ['ejected', 'stopped', 'playing', 'winding', 'inserting', 'ejecting'],
+  flipping: ['ejected', 'stopped', 'cueing', 'winding', 'inserting', 'ejecting'],
 };
 
 // The deck holds two things: a pose (where everything physically is) and a goal (what was asked for).
@@ -29,6 +30,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
   const winds = Object.fromEntries(names.map((n) => [n, 0]));
 
   let state = 'ejected', heading = '', travel = null, winding = null, ended = false, scrubbing = false, geo = null;
+  let note = '', noteTimer = 0, gap = 0; // something to tell the listener, and the bit of quiet tape between two songs
 
   const sideOf = (t) => tape.sides[t.side];
   const target = () => (goal.track.startsAt + goal.position) / sideOf(goal.track).seconds;
@@ -42,7 +44,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     state = next;
     changed();
   }
-  const changed = () => onChange({ state, ended, keyDown: state === 'playing' || (state === 'winding' && goal.play), ...goal });
+  const changed = () => onChange({ state, ended, note, keyDown: ['playing', 'cueing'].includes(state) || (state === 'winding' && goal.play), ...goal });
 
   // Drawing ------------------------------------------------------------
 
@@ -93,7 +95,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
   function turnReels(_, ms) {
     const side = facing(), now = winds[side];
     let mm = 0;
-    if (state === 'playing') mm = 47.6 * (ms / 1000);
+    if (state === 'playing' || (state === 'cueing' && performance.now() < gap)) mm = 47.6 * (ms / 1000);
     else if (side === seenSide && now !== seen) mm = (now - seen) * tape.sides[side].seconds * 47.6;
     if (!mm && now === seen && side === seenSide) return;
     seen = now; seenSide = side;
@@ -225,7 +227,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     if (winding) return enter('winding');
     if (!goal.play) return enter('stopped');
     if (last() && goal.position >= goal.track.seconds) return endOfSide();
-    enter('playing');
+    enter('cueing');
     player.load(goal.track, goal.position);
     player.play();
   }
@@ -240,8 +242,10 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
 
   function go(change, { fast = false } = {}) {
     player.pause();
-    ended = false;
+    ended = false; gap = 0;
+    tell('');
     Object.assign(goal, change);
+    if (goal.position < goal.track.seconds) player.load(goal.track, goal.position); // fetch it while the tape moves
     if (destination() !== heading) startTravel(fast);
     else if (fast && travel) travel.timeScale(FAST);
     windReels();
@@ -249,20 +253,44 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     changed();
   }
 
-  player.onProgress((seconds) => {
-    if (state !== 'playing' || scrubbing) return;
-    goal.position = Math.min(seconds, goal.track.seconds);
-    winds[goal.track.side] = target();
-    changed();
-  });
-  player.onEnd(() => {
-    if (state !== 'playing') return;
-    if (last()) { goal.position = goal.track.seconds; return endOfSide(); }
-    const list = sideOf(goal.track).tracks;
-    goal.track = list[list.indexOf(goal.track) + 1];
-    goal.position = 0;
-    changed();
-    arrive();
+  function tell(what) { note = what; clearTimeout(noteTimer); }
+  const following = () => { const list = sideOf(goal.track).tracks; return list[list.indexOf(goal.track) + 1]; };
+  const skipOn = () => go(last() ? { position: goal.track.seconds } : { track: following(), position: 0 });
+
+  player.listen({
+    start() {
+      if (state !== 'cueing') return;
+      tell('');
+      enter('playing');
+    },
+    progress(seconds) {
+      if (state !== 'playing' || scrubbing) return;
+      goal.position = Math.min(seconds, goal.track.seconds);
+      winds[goal.track.side] = target();
+      changed();
+    },
+    end() {
+      if (state !== 'playing') return;
+      if (goal.track.seconds - goal.position > 3) return skipOn(); // a preview ran out: wind past the rest of the song
+      if (last()) { goal.position = goal.track.seconds; return endOfSide(); }
+      goal.track = following();
+      goal.position = 0;
+      gap = performance.now() + 3000;
+      changed();
+      arrive();
+    },
+    pressed(what) {
+      if (what === 'stop') { if (state === 'playing') go({ play: false }); }
+      else if (!goal.play) go({ loaded: true, play: true });
+    },
+    trouble(kind) {
+      if (state !== 'cueing') return;
+      gap = 0;
+      if (kind === 'offline') { player.pause(); goal.play = false; tell(kind); return enter('stopped'); }
+      tell(kind);
+      if (kind === 'missing') noteTimer = setTimeout(skipOn, 2600);
+      changed();
+    },
   });
 
   measure();
@@ -283,7 +311,10 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     get pose() { return { ...pose }; },
     refresh() { measure(); if (travel) startTravel(travel.timeScale() > NORMAL); draw(); },
     pick: (next) => go({ track: next, position: 0, loaded: true, play: true }, { fast: true }),
-    play: () => { if (state !== 'playing') go({ loaded: true, play: true }); },
+    play() {
+      if (state === 'cueing' && note !== 'missing') { tell(''); player.play(); changed(); } // ask again
+      else if (state !== 'playing') go({ loaded: true, play: true });
+    },
     stop: () => go(state === 'stopped' ? { loaded: false, play: false } : { play: false }),
     next: () => step(1),
     previous: () => step(-1),
