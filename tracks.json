@@ -204,6 +204,32 @@
     {
       "side": "A",
       "number": 8,
+      "slug": "blind",
+      "title": "Blind",
+      "seconds": 189,
+      "artists": [
+        {
+          "name": "After",
+          "url": "https://open.spotify.com/artist/7KfMR05zRrWyhQimnYa8li"
+        }
+      ],
+      "album": {
+        "name": "Fell Asleep in the Sun",
+        "url": "https://open.spotify.com/album/1a1i0MjXWGlgZoHUjUxL7D"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2732404145e7496cb2f5a22f2d1",
+        "medium": "https://i.scdn.co/image/ab67616d00001e022404145e7496cb2f5a22f2d1",
+        "small": "https://i.scdn.co/image/ab67616d000048512404145e7496cb2f5a22f2d1"
+      },
+      "spotifyUri": "spotify:track:6vs1kasQxj1szS6mCitwWE",
+      "spotifyUrl": "https://open.spotify.com/track/6vs1kasQxj1szS6mCitwWE",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 9,
       "slug": "bound",
       "title": "Bound",
       "seconds": 220,
@@ -233,7 +259,7 @@
     },
     {
       "side": "A",
-      "number": 9,
+      "number": 10,
       "slug": "believe",
       "title": "Believe",
       "seconds": 202,
@@ -259,7 +285,7 @@
     },
     {
       "side": "A",
-      "number": 10,
+      "number": 11,
       "slug": "lovers-rock",
       "title": "Lovers Rock",
       "seconds": 253,
@@ -285,7 +311,7 @@
     },
     {
       "side": "A",
-      "number": 11,
+      "number": 12,
       "slug": "call-it-down",
       "title": "Call It Down",
       "seconds": 253,
@@ -319,7 +345,7 @@
     },
     {
       "side": "A",
-      "number": 12,
+      "number": 13,
       "slug": "elvis",
       "title": "Elvis",
       "seconds": 191,

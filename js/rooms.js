@@ -22,6 +22,7 @@ const ROOMS = {
   'yellow': { light: ['window', '#ffeeb8', 0.75], sun: [0.02, 0.02, 0.2], sky: '#fffbea', lamp: ['#fff5de', 4.9] },
   'take-me-where-your-heart-is': { light: ['leaves', '#ffebbc', 0.55], sun: [0, 0, 0.16], sky: '#fff9e8', lamp: ['#fff3da', 4.8] },
   'mind-loaded': { light: ['leaves', '#ffe6b6', 0.6], sun: [-0.02, 0, 0.1], sky: '#fef6e6', lamp: ['#fff1d8', 4.7] },
+  'blind': { light: ['blinds', '#fff0cc', 0.6], sun: [-0.025, 0, 0.07], sky: '#f9f6ec', lamp: ['#fef4e2', 4.6] },
   'bound': { light: ['water', '#f6f4e6', 0.5], sun: [-0.03, 0, 0.05], sky: '#f3f6f4', lamp: ['#fbf6ec', 4.5] },
   'believe': { light: ['blinds', '#ffd6a2', 0.65], sun: [-0.05, -0.02, -0.1], sky: '#fdf0dc', lamp: ['#ffeed4', 4.5] },
   'lovers-rock': { light: ['palm', '#ffc987', 0.6], sun: [-0.07, -0.04, -0.2], sky: '#fbe7cc', lamp: ['#ffe8c8', 4.3] },
