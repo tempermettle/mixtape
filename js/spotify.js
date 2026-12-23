@@ -4,6 +4,8 @@
 // What Spotify's player does, found by trying it:
 //   The end of a song arrives as a last position, not as a pause.
 //   A pause sent while a song is still loading is ignored, so it has to be sent again.
+//   Asked for a second song while one is loading, it plays the first and leaves the second silent. So: one at a time.
+//   A song can say it is playing, at the very start, and only then stop to load.
 //   A song that cannot be played says nothing at all.
 //   There is no volume. Muting pauses Spotify and lets the clock run on without it.
 const API = 'https://open.spotify.com/embed/iframe-api/v1';
@@ -18,7 +20,8 @@ export function createSpotifyPlayer({ slot, first }) {
   let last = 0, over = false, begun = false;                    // where Spotify last said it was, and whether it ran out
   let asked = 0, sent = 0, pausedAt = 0, told = false, misses = 0, cue = 0;
   const lengths = new Map();                     // how much of each song Spotify will play here
-  let previews = false;
+  let loading = 0, buffered = false;             // when the load under way began, and whether this song has had its pause
+  let previews = false, api = null;
 
   const time = () => performance.now();
   const running = () => want && !stalled && (heard || muted);
@@ -34,23 +37,28 @@ export function createSpotifyPlayer({ slot, first }) {
 
   function bring() {
     clearTimeout(cue);
-    if (!spotify || held === track.spotifyUri) return;
-    held = track.spotifyUri; ready = over = begun = false; last = Math.floor(fit(at)); sent = time();
+    if (!spotify || held === track.spotifyUri || loading) return; // whatever is loading brings this on when it lands
+    held = track.spotifyUri; ready = over = begun = buffered = false; loading = time(); last = Math.floor(fit(at)); sent = time();
     spotify.loadUri(held, false, last);
   }
-  function hush() { sent = time(); spotify?.pause(); }
+  function landed() {
+    ready = time(); loading = 0;
+    if (held !== track.spotifyUri) bring();
+    else if (want && !muted && !heard) start();
+  }
+  function start() {
+    if (Math.abs(last - at) > 1) spotify.seek(Math.floor(at));
+    if (begun) spotify.resume(); else spotify.play();
+    sent = time();
+  }
+  function hush() { sent = time(); if (!loading) spotify?.pause(); }
   function sound() {
     heard = stalled = told = false; pausedAt = 0; asked = time();
     if (failed) boot();
     if (!spotify) return;
     if (over) held = '';
     setClock(fit(at));
-    if (held !== track.spotifyUri) { bring(); spotify.play(); }
-    else {
-      if (Math.abs(last - at) > 1) spotify.seek(Math.floor(at));
-      if (begun) spotify.resume(); else spotify.play();
-    }
-    sent = time();
+    if (held !== track.spotifyUri) bring(); else if (!loading) start(); // a song on its way plays when it lands
   }
   function finish() {
     want = heard = false; over = true;
@@ -63,7 +71,7 @@ export function createSpotifyPlayer({ slot, first }) {
     const seconds = data.position / 1000, length = data.duration / 1000;
     lengths.set(held, length);
     if (held === track.spotifyUri) previews = length < track.seconds - 5;
-    if (data.isBuffering) { if (heard) { setClock(now()); stalled = true; } return; }
+    if (data.isBuffering) { buffered = true; if (heard) { setClock(now()); stalled = true; } return; }
 
     if (!data.isPaused) {
       pausedAt = 0;
@@ -79,6 +87,7 @@ export function createSpotifyPlayer({ slot, first }) {
         return;
       }
       if (heard && seconds >= length - 0.05) return finish();
+      if (!heard && !begun && !buffered && seconds - last < 0.05) return; // says so, but nothing has moved yet
       last = seconds; stalled = false; misses = 0; begun = true;
       setClock(seconds);
       if (!heard) { heard = true; on.start(); }
@@ -99,36 +108,39 @@ export function createSpotifyPlayer({ slot, first }) {
     } else if (want && pausedAt && t - pausedAt > 500 && t - sent > 1200) {
       pausedAt = 0;
       on.pressed('stop'); // paused on Spotify's own player
+    } else if (want && loading && held !== track.spotifyUri && t - loading > SLOW.song) {
+      loading = 0; bring(); // the one before never landed
     } else if (want && !heard && !told) {
       const trouble = !spotify ? (failed || t - asked > SLOW.script) && 'offline'
         : !ready ? t - Math.max(asked, sent) > SLOW.song && (++misses > 1 ? 'offline' : 'missing')
         : t - Math.max(asked, ready) > SLOW.start && 'blocked';
-      if (trouble) { told = true; if (trouble === 'missing') held = ''; on.trouble(trouble); }
+      if (trouble) { told = true; if (trouble === 'missing') { held = ''; loading = 0; } on.trouble(trouble); }
     }
   }, 200);
 
   function boot() {
     if (booting) return;
     booting = true; failed = false;
-    window.onSpotifyIframeApiReady = (api) => {
-      const spot = document.createElement('div');
-      slot.replaceChildren(spot);
-      held = track.spotifyUri;
-      api.createController(spot, { uri: held, width: '100%', height: slot.clientHeight }, (made) => {
-        frame = slot.querySelector('iframe');
-        frame.title = 'Spotify player';
-        spotify = made; // it keeps anything asked of it until it is ready
-        sent = time();
-        made.addListener('ready', () => { ready = time(); });
-        made.addListener('playback_update', report);
-        if (held !== track.spotifyUri) bring();
-        if (want && !muted) sound();
-      });
-    };
+    window.onSpotifyIframeApiReady = (given) => { api = given; build(); };
     const script = document.createElement('script');
     script.src = API;
     script.onerror = () => { script.remove(); booting = false; failed = true; };
     document.head.append(script);
+  }
+  function build() {
+    const spot = document.createElement('div');
+    slot.replaceChildren(spot);
+    held = track.spotifyUri;
+    api.createController(spot, { uri: held, width: '100%', height: slot.clientHeight }, (made) => {
+      frame = slot.querySelector('iframe');
+      frame.title = 'Spotify player';
+      spotify = made; // it keeps anything asked of it until it is ready
+      sent = loading = time();
+      made.addListener('ready', landed);
+      made.addListener('playback_update', report);
+      if (held !== track.spotifyUri) bring();
+      if (want && !muted) sound();
+    });
   }
 
   const player = {
@@ -158,6 +170,17 @@ export function createSpotifyPlayer({ slot, first }) {
       muted = yes;
       if (yes) { hush(); if (want) { stalled = false; if (!heard) on.start(); } } else if (want) sound();
       document.documentElement.toggleAttribute('data-muted', muted);
+    },
+    // Spotify is only giving us the start of this song.
+    get preview() { return lengths.get(track.spotifyUri) < track.seconds - 5; },
+    // Its player only looks for a sign-in when it loads, so load it again.
+    renew() {
+      if (!spotify) return;
+      if (want) on.pressed('stop');
+      spotify.destroy();
+      spotify = frame = null; ready = over = begun = buffered = previews = false; loading = 0;
+      lengths.clear();
+      build();
     },
     get waiting() { return want && !heard && !muted; },
   };

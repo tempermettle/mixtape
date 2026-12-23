@@ -247,6 +247,7 @@ deck = createDeck({
     if (note) reveal(null, NOTES[note](track));
     else if (state === 'playing') { reveal(track); if (track !== roomTrack) changeRoom(track); }
     else if (track !== heard || !['stopped', 'winding', 'cueing'].includes(state)) reveal(null);
+    if (state === 'playing') room.classList.toggle('previews', !!player.preview);
     room.classList.toggle('ended', ended);
     const over = ended ? `End of side ${track.side}. FLIP the tape to carry on.` : '';
     if ($('[data-side-end]').textContent !== over) $('[data-side-end]').textContent = over;
@@ -301,6 +302,10 @@ jcard.addEventListener('keydown', (e) => {
   e.preventDefault();
   all[Math.max(0, Math.min(all.length - 1, to))].focus();
 });
+// Back from signing in to Spotify: have its player look again.
+let signingIn = false;
+card.addEventListener('click', (e) => { if (e.target.closest('[data-sign-in]')) signingIn = true; });
+document.addEventListener('visibilitychange', () => { if (signingIn && !document.hidden) { signingIn = false; player.renew?.(); } });
 seek.addEventListener('input', () => deck.scrub(Number(seek.value)));
 seek.addEventListener('change', () => deck.scrubEnd());
 

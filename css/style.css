@@ -59,6 +59,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
 .words header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: auto; }
 .no, .words h2, .artists, .album { text-shadow: 0 1px 0 #fff3; }
 .no { font-weight: 600; font-size: max(20px, calc(var(--tw) * .100)); line-height: 1; }
+.preview { display: none; font-size: max(12px, calc(var(--tw) * .044)); line-height: 1.200; text-align: right; } .previews .preview { display: block; } .preview a { display: block; font-weight: 600; }
 .words h2 { font-size: max(21px, calc(var(--tw) * .094)); line-height: 1; text-wrap: balance; }
 .artists { font-weight: 600; font-size: max(13.500px, calc(var(--tw) * .053)); line-height: 1.150; }
 .album { font-size: max(12px, calc(var(--tw) * .046)); line-height: 1.150; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; } .album a { text-decoration-color: #231b1266; }
@@ -151,6 +152,9 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
   .pull span { writing-mode: initial; rotate: none; font-size: 28px; }
 }
 @media (max-width: 899px) and (max-height: 779px) and (orientation: portrait) { :root { --player-h: 80px; } }
+
+@media (max-width: 899px) { .preview { font-size: 12px; line-height: 20px; white-space: nowrap; } .preview > span { display: none; } }
+@media (max-width: 899px) and (orientation: landscape) and (min-width: 700px) { .preview a span { display: none; } }
 
 /* Sharing: another piece of paper */
 .share { margin: auto; width: min(340px, calc(100vw - 32px)); padding: 20px 20px 12px; border: 0; border-radius: 2px; color: var(--ink); background: linear-gradient(175deg, #ece0c3, #d6c59c); box-shadow: 0 18px 50px #0007, 0 1px 3px #0005; }

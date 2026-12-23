@@ -6,7 +6,7 @@ const h = (tag, props = {}, ...kids) => {
   el.append(...kids.filter((x) => x != null && x !== false));
   return el;
 };
-const link = (href, text, props = {}) => h('a', { href, target: '_blank', rel: 'noopener', ...props }, text);
+const link = (href, text, props = {}) => h('a', { href, target: '_blank', rel: 'noopener', ...props }, ...[text].flat());
 
 export function drawJcard(el, tape, onPick) {
   const rows = tape.order.length;
@@ -40,6 +40,8 @@ function cover(track, img = new Image()) {
 }
 export const fetchCover = (track) => { if (track) cover(track); };
 
+const SIGN_IN = 'https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F';
+
 // One song's details. Returns the element and a promise for when its cover is ready to be seen.
 export function songDetails(track) {
   const artists = track.artists.flatMap((a, i) => [i ? ', ' : null, link(a.url, a.name)]);
@@ -57,7 +59,8 @@ export function songDetails(track) {
   cover(track, img);
   const el = h('div', { className: 'song' }, art,
     h('div', { className: 'words' },
-      h('header', {}, h('span', { className: 'no' }, `${track.side}${track.number}`)),
+      h('header', {}, h('span', { className: 'no' }, `${track.side}${track.number}`),
+        h('p', { className: 'preview' }, h('span', {}, 'Preview only'), link(SIGN_IN, ['Sign in', h('span', {}, ' for whole songs')], { 'data-sign-in': '', 'aria-label': 'Sign in for whole songs, on Spotify' }))),
       h('h2', {}, track.title),
       h('p', { className: 'artists' }, ...artists),
       h('p', { className: 'album', title: track.album.name }, link(track.album.url, track.album.name)),
