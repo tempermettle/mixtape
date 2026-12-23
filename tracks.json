@@ -1,0 +1,619 @@
+{
+  "title": "Don't read into it",
+  "format": "C90",
+  "playlistUrl": "https://open.spotify.com/playlist/6tRfHs0s7oi6ODIeAs1MoF",
+  "tracks": [
+    {
+      "side": "A",
+      "number": 1,
+      "slug": "mess-u-made",
+      "title": "MESS U MADE",
+      "seconds": 169,
+      "artists": [
+        {
+          "name": "MICHELLE",
+          "url": "https://open.spotify.com/artist/4yYvor6Rq4fG82J1L47DYp"
+        }
+      ],
+      "album": {
+        "name": "MESS U MADE",
+        "url": "https://open.spotify.com/album/4TAKHVBXzplL7jNu7HWkEP"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2731f9d229e00b72389a09c618b",
+        "medium": "https://i.scdn.co/image/ab67616d00001e021f9d229e00b72389a09c618b",
+        "small": "https://i.scdn.co/image/ab67616d000048511f9d229e00b72389a09c618b"
+      },
+      "spotifyUri": "spotify:track:7xW3rU5rzv4ghw0h8APxuH",
+      "spotifyUrl": "https://open.spotify.com/track/7xW3rU5rzv4ghw0h8APxuH",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 2,
+      "slug": "urs",
+      "title": "urs",
+      "seconds": 156,
+      "artists": [
+        {
+          "name": "NIKI",
+          "url": "https://open.spotify.com/artist/2kxP07DLgs4xlWz8YHlvfh"
+        }
+      ],
+      "album": {
+        "name": "wanna take this downtown?",
+        "url": "https://open.spotify.com/album/3HLwiAL4LbHVwQaVCl3tnR"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b27326444a5a7792706d8fe0a53f",
+        "medium": "https://i.scdn.co/image/ab67616d00001e0226444a5a7792706d8fe0a53f",
+        "small": "https://i.scdn.co/image/ab67616d0000485126444a5a7792706d8fe0a53f"
+      },
+      "spotifyUri": "spotify:track:50oEtTUNlce4TuZXQoJzXW",
+      "spotifyUrl": "https://open.spotify.com/track/50oEtTUNlce4TuZXQoJzXW",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 3,
+      "slug": "sweet-insomnia",
+      "title": "Sweet Insomnia",
+      "seconds": 163,
+      "artists": [
+        {
+          "name": "Gallant",
+          "url": "https://open.spotify.com/artist/7wFDo161xYdeaiLz3KIHoM"
+        },
+        {
+          "name": "6LACK",
+          "url": "https://open.spotify.com/artist/4IVAbR2w4JJNJDDRFP3E83"
+        }
+      ],
+      "album": {
+        "name": "Sweet Insomnia",
+        "url": "https://open.spotify.com/album/36BnoniDx1oKdMWm7ProqG"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b27398d3e559f4f2b87d8515aa4a",
+        "medium": "https://i.scdn.co/image/ab67616d00001e0298d3e559f4f2b87d8515aa4a",
+        "small": "https://i.scdn.co/image/ab67616d0000485198d3e559f4f2b87d8515aa4a"
+      },
+      "spotifyUri": "spotify:track:57vONmoD0vJTTTwW10ofrZ",
+      "spotifyUrl": "https://open.spotify.com/track/57vONmoD0vJTTTwW10ofrZ",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 4,
+      "slug": "close-to-you-moonlighting",
+      "title": "Close To You (Moonlighting)",
+      "seconds": 134,
+      "artists": [
+        {
+          "name": "COSIMA",
+          "url": "https://open.spotify.com/artist/2BccVcXzmwMB2b2mDEPuQH"
+        }
+      ],
+      "album": {
+        "name": "Close To You (Moonlighting)",
+        "url": "https://open.spotify.com/album/3UTZBRCh3thVdDr0llAUMf"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2736b87d0858551bf23494829ff",
+        "medium": "https://i.scdn.co/image/ab67616d00001e026b87d0858551bf23494829ff",
+        "small": "https://i.scdn.co/image/ab67616d000048516b87d0858551bf23494829ff"
+      },
+      "spotifyUri": "spotify:track:73BURq6lDkgaoC8uzVDEFy",
+      "spotifyUrl": "https://open.spotify.com/track/73BURq6lDkgaoC8uzVDEFy",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 5,
+      "slug": "yellow",
+      "title": "Yellow",
+      "seconds": 223,
+      "artists": [
+        {
+          "name": "Myles Cameron",
+          "url": "https://open.spotify.com/artist/2B2dZ6tZkA7MAHcPaHw1wF"
+        }
+      ],
+      "album": {
+        "name": "Yellow",
+        "url": "https://open.spotify.com/album/4ArOYxXIoYG2ufL1nW1Kxe"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b273d8ad6f862f0556a0536858e2",
+        "medium": "https://i.scdn.co/image/ab67616d00001e02d8ad6f862f0556a0536858e2",
+        "small": "https://i.scdn.co/image/ab67616d00004851d8ad6f862f0556a0536858e2"
+      },
+      "spotifyUri": "spotify:track:2WWvPwXCx4CbydAK9HL5Ne",
+      "spotifyUrl": "https://open.spotify.com/track/2WWvPwXCx4CbydAK9HL5Ne",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 6,
+      "slug": "take-me-where-your-heart-is",
+      "title": "Take Me Where Your Heart Is",
+      "seconds": 193,
+      "artists": [
+        {
+          "name": "Q Marsden",
+          "url": "https://open.spotify.com/artist/22vqVhfPJab5kkU9txDGX3"
+        }
+      ],
+      "album": {
+        "name": "The Shave Experiment (Director's Cut)",
+        "url": "https://open.spotify.com/album/6Q3iHNU0fOwOxoCvyteue0"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2739ecba76ea135175ab5114fce",
+        "medium": "https://i.scdn.co/image/ab67616d00001e029ecba76ea135175ab5114fce",
+        "small": "https://i.scdn.co/image/ab67616d000048519ecba76ea135175ab5114fce"
+      },
+      "spotifyUri": "spotify:track:1RJl5cZ8kFpoVFOS2x6scI",
+      "spotifyUrl": "https://open.spotify.com/track/1RJl5cZ8kFpoVFOS2x6scI",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 7,
+      "slug": "mind-loaded",
+      "title": "Mind Loaded",
+      "seconds": 218,
+      "artists": [
+        {
+          "name": "Blood Orange",
+          "url": "https://open.spotify.com/artist/6LEeAFiJF8OuPx747e1wxR"
+        },
+        {
+          "name": "Caroline Polachek",
+          "url": "https://open.spotify.com/artist/4Ge8xMJNwt6EEXOzVXju9a"
+        },
+        {
+          "name": "Lorde",
+          "url": "https://open.spotify.com/artist/163tK9Wjr9P9DmM0AVK7lm"
+        },
+        {
+          "name": "Mustafa",
+          "url": "https://open.spotify.com/artist/1zkKkDDra0jlsiJYz57P3P"
+        }
+      ],
+      "album": {
+        "name": "Mind Loaded (feat. Caroline Polachek, Lorde & Mustafa)",
+        "url": "https://open.spotify.com/album/7eD4M0bxUGIFRCi0wWhkbt"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b27311f23fe3cda20c995b8e2f84",
+        "medium": "https://i.scdn.co/image/ab67616d00001e0211f23fe3cda20c995b8e2f84",
+        "small": "https://i.scdn.co/image/ab67616d0000485111f23fe3cda20c995b8e2f84"
+      },
+      "spotifyUri": "spotify:track:4gVsKMMK0f8dweHL7Vm9HC",
+      "spotifyUrl": "https://open.spotify.com/track/4gVsKMMK0f8dweHL7Vm9HC",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 8,
+      "slug": "bound",
+      "title": "Bound",
+      "seconds": 220,
+      "artists": [
+        {
+          "name": "Wet",
+          "url": "https://open.spotify.com/artist/2i9uaNzfUtuApAjEf1omV8"
+        },
+        {
+          "name": "Blood Orange",
+          "url": "https://open.spotify.com/artist/6LEeAFiJF8OuPx747e1wxR"
+        }
+      ],
+      "album": {
+        "name": "Letter Blue",
+        "url": "https://open.spotify.com/album/73JjCWpjzmp1alhxVtywvF"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2730b1c4c820dd54e593a5806de",
+        "medium": "https://i.scdn.co/image/ab67616d00001e020b1c4c820dd54e593a5806de",
+        "small": "https://i.scdn.co/image/ab67616d000048510b1c4c820dd54e593a5806de"
+      },
+      "spotifyUri": "spotify:track:0CsLshwxsSHYq3m6gLw3Uo",
+      "spotifyUrl": "https://open.spotify.com/track/0CsLshwxsSHYq3m6gLw3Uo",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 9,
+      "slug": "believe",
+      "title": "Believe",
+      "seconds": 202,
+      "artists": [
+        {
+          "name": "Okay Kaya",
+          "url": "https://open.spotify.com/artist/7d64ZVOXg02y73HB5UMqkb"
+        }
+      ],
+      "album": {
+        "name": "Believe",
+        "url": "https://open.spotify.com/album/317uI12DItPAj28IxEA8qz"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2731c66e9886e5c5e3562761737",
+        "medium": "https://i.scdn.co/image/ab67616d00001e021c66e9886e5c5e3562761737",
+        "small": "https://i.scdn.co/image/ab67616d000048511c66e9886e5c5e3562761737"
+      },
+      "spotifyUri": "spotify:track:7LU69DVvvm8SXa3f4R7qzH",
+      "spotifyUrl": "https://open.spotify.com/track/7LU69DVvvm8SXa3f4R7qzH",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 10,
+      "slug": "lovers-rock",
+      "title": "Lovers Rock",
+      "seconds": 253,
+      "artists": [
+        {
+          "name": "Sade",
+          "url": "https://open.spotify.com/artist/47zz7sob9NUcODy0BTDvKx"
+        }
+      ],
+      "album": {
+        "name": "Lovers Rock",
+        "url": "https://open.spotify.com/album/0NxA1D1taWpPdIc6uIlAi9"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b27320fc6951e4d293707de2434c",
+        "medium": "https://i.scdn.co/image/ab67616d00001e0220fc6951e4d293707de2434c",
+        "small": "https://i.scdn.co/image/ab67616d0000485120fc6951e4d293707de2434c"
+      },
+      "spotifyUri": "spotify:track:77lKjGkhvWuimTzQxA4STK",
+      "spotifyUrl": "https://open.spotify.com/track/77lKjGkhvWuimTzQxA4STK",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 11,
+      "slug": "call-it-down",
+      "title": "Call It Down",
+      "seconds": 253,
+      "artists": [
+        {
+          "name": "Kindness",
+          "url": "https://open.spotify.com/artist/6SYIsHAQ1sPokVxmzpaDBU"
+        },
+        {
+          "name": "COSIMA",
+          "url": "https://open.spotify.com/artist/2BccVcXzmwMB2b2mDEPuQH"
+        },
+        {
+          "name": "Nadia Nair",
+          "url": "https://open.spotify.com/artist/7fSwjSTVkx80chVeb5onT8"
+        }
+      ],
+      "album": {
+        "name": "Something Like A War",
+        "url": "https://open.spotify.com/album/74G1akk8NptEEoJgZHDYhz"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2731b850b6c56478fe3ad027da1",
+        "medium": "https://i.scdn.co/image/ab67616d00001e021b850b6c56478fe3ad027da1",
+        "small": "https://i.scdn.co/image/ab67616d000048511b850b6c56478fe3ad027da1"
+      },
+      "spotifyUri": "spotify:track:7iHQE3kIJWnRvAcg85vTHP",
+      "spotifyUrl": "https://open.spotify.com/track/7iHQE3kIJWnRvAcg85vTHP",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "A",
+      "number": 12,
+      "slug": "elvis",
+      "title": "Elvis",
+      "seconds": 191,
+      "artists": [
+        {
+          "name": "Rex Orange County",
+          "url": "https://open.spotify.com/artist/7pbDxGE6nQSZVfiFdq9lOL"
+        },
+        {
+          "name": "Brendan Yates",
+          "url": "https://open.spotify.com/artist/4AJe4qjJG5DrDEN7Ijz6Ar"
+        }
+      ],
+      "album": {
+        "name": "Dream Fatigue",
+        "url": "https://open.spotify.com/album/3eHX7aYtV7VxxSZmWBEKPA"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2739227aad7e74dca81fa9ff0ba",
+        "medium": "https://i.scdn.co/image/ab67616d00001e029227aad7e74dca81fa9ff0ba",
+        "small": "https://i.scdn.co/image/ab67616d000048519227aad7e74dca81fa9ff0ba"
+      },
+      "spotifyUri": "spotify:track:3K9BQAQcMQRClXvuHsuuwO",
+      "spotifyUrl": "https://open.spotify.com/track/3K9BQAQcMQRClXvuHsuuwO",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 1,
+      "slug": "its-never-enough",
+      "title": "It's Never Enough",
+      "seconds": 223,
+      "artists": [
+        {
+          "name": "we are the dirt",
+          "url": "https://open.spotify.com/artist/4AU4WlF8f2BBXp0Td7Cw5l"
+        }
+      ],
+      "album": {
+        "name": "It's Never Enough",
+        "url": "https://open.spotify.com/album/5KSi9C3AWijT9vv1UFTDwR"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b273dda757c24ae7b20f8dc35958",
+        "medium": "https://i.scdn.co/image/ab67616d00001e02dda757c24ae7b20f8dc35958",
+        "small": "https://i.scdn.co/image/ab67616d00004851dda757c24ae7b20f8dc35958"
+      },
+      "spotifyUri": "spotify:track:0rEQCplEHnKloBbybRP8C1",
+      "spotifyUrl": "https://open.spotify.com/track/0rEQCplEHnKloBbybRP8C1",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 2,
+      "slug": "demolition-lovers",
+      "title": "Demolition Lovers",
+      "seconds": 367,
+      "artists": [
+        {
+          "name": "My Chemical Romance",
+          "url": "https://open.spotify.com/artist/7FBcuc1gsnv6Y1nwFtNRCb"
+        }
+      ],
+      "album": {
+        "name": "I Brought You My Bullets, You Brought Me Your Love",
+        "url": "https://open.spotify.com/album/3VSl97ITIbXoFQvx2DQ605"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2732e55bc288d7e0888027e22b7",
+        "medium": "https://i.scdn.co/image/ab67616d00001e022e55bc288d7e0888027e22b7",
+        "small": "https://i.scdn.co/image/ab67616d000048512e55bc288d7e0888027e22b7"
+      },
+      "spotifyUri": "spotify:track:16Fp67kTFhH0XK5Cl6Oz7r",
+      "spotifyUrl": "https://open.spotify.com/track/16Fp67kTFhH0XK5Cl6Oz7r",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 3,
+      "slug": "heaven-knows-im-miserable-now",
+      "title": "Heaven Knows I'm Miserable Now",
+      "seconds": 214,
+      "artists": [
+        {
+          "name": "The Smiths",
+          "url": "https://open.spotify.com/artist/3yY2gUcIsjMr8hjo51PoJ8"
+        }
+      ],
+      "album": {
+        "name": "Live in England",
+        "url": "https://open.spotify.com/album/5Oni0iyHkH5YvjzOgghhYm"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b27304480d4422fe67d383386660",
+        "medium": "https://i.scdn.co/image/ab67616d00001e0204480d4422fe67d383386660",
+        "small": "https://i.scdn.co/image/ab67616d0000485104480d4422fe67d383386660"
+      },
+      "spotifyUri": "spotify:track:298TzIss8Ic6Tu0tABg7nm",
+      "spotifyUrl": "https://open.spotify.com/track/298TzIss8Ic6Tu0tABg7nm",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 4,
+      "slug": "want-want-want",
+      "title": "Want Want Want",
+      "seconds": 205,
+      "artists": [
+        {
+          "name": "Annabelle Dinda",
+          "url": "https://open.spotify.com/artist/4iS7gVZUawLaXYADeRZL36"
+        }
+      ],
+      "album": {
+        "name": "Fictional States of Distress",
+        "url": "https://open.spotify.com/album/70sXUnGp5ux3iN8NFTLSr5"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b273a9b0801cb84623679fc96844",
+        "medium": "https://i.scdn.co/image/ab67616d00001e02a9b0801cb84623679fc96844",
+        "small": "https://i.scdn.co/image/ab67616d00004851a9b0801cb84623679fc96844"
+      },
+      "spotifyUri": "spotify:track:6ejnjZsL3dpu2jLTZ53C6A",
+      "spotifyUrl": "https://open.spotify.com/track/6ejnjZsL3dpu2jLTZ53C6A",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 5,
+      "slug": "so-hot-youre-hurting-my-feelings",
+      "title": "So Hot You're Hurting My Feelings",
+      "seconds": 184,
+      "artists": [
+        {
+          "name": "Caroline Polachek",
+          "url": "https://open.spotify.com/artist/4Ge8xMJNwt6EEXOzVXju9a"
+        }
+      ],
+      "album": {
+        "name": "Pang",
+        "url": "https://open.spotify.com/album/4ClyeVlAKJJViIyfVW0yQD"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b273bd87b166ce7b295e477a64c0",
+        "medium": "https://i.scdn.co/image/ab67616d00001e02bd87b166ce7b295e477a64c0",
+        "small": "https://i.scdn.co/image/ab67616d00004851bd87b166ce7b295e477a64c0"
+      },
+      "spotifyUri": "spotify:track:5B6Kjha6RRIMWGN7zGsAaT",
+      "spotifyUrl": "https://open.spotify.com/track/5B6Kjha6RRIMWGN7zGsAaT",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 6,
+      "slug": "losing-you",
+      "title": "Losing You",
+      "seconds": 260,
+      "artists": [
+        {
+          "name": "Solange",
+          "url": "https://open.spotify.com/artist/2auiVi8sUZo17dLy1HwrTU"
+        }
+      ],
+      "album": {
+        "name": "Losing You",
+        "url": "https://open.spotify.com/album/6VCjvboIlNJ3N881Xja6ng"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2734c6a71f3fc50ec1fce3f8f28",
+        "medium": "https://i.scdn.co/image/ab67616d00001e024c6a71f3fc50ec1fce3f8f28",
+        "small": "https://i.scdn.co/image/ab67616d000048514c6a71f3fc50ec1fce3f8f28"
+      },
+      "spotifyUri": "spotify:track:5hR0wTnydz6lmErOV4c0sp",
+      "spotifyUrl": "https://open.spotify.com/track/5hR0wTnydz6lmErOV4c0sp",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 7,
+      "slug": "live-forever",
+      "title": "Live Forever",
+      "seconds": 167,
+      "artists": [
+        {
+          "name": "Rick and Morty",
+          "url": "https://open.spotify.com/artist/2M0kKcVuBsLFH5d12pW215"
+        },
+        {
+          "name": "Kotomi",
+          "url": "https://open.spotify.com/artist/2DkkZhwyZWHflCcjGEA6Nu"
+        },
+        {
+          "name": "Ryan Elder",
+          "url": "https://open.spotify.com/artist/4Pb4bahbtpK9nkdfp4bHgi"
+        }
+      ],
+      "album": {
+        "name": "Live Forever (feat. Kotomi & Ryan Elder) [from \"Rick and Morty: Season 7\"]",
+        "url": "https://open.spotify.com/album/5fAsSl5xFEOXEsjocBCKDN"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2738fd39022beb31a17b3abd94a",
+        "medium": "https://i.scdn.co/image/ab67616d00001e028fd39022beb31a17b3abd94a",
+        "small": "https://i.scdn.co/image/ab67616d000048518fd39022beb31a17b3abd94a"
+      },
+      "spotifyUri": "spotify:track:6OtRBBUdVWVZzdJcUF9IsJ",
+      "spotifyUrl": "https://open.spotify.com/track/6OtRBBUdVWVZzdJcUF9IsJ",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 8,
+      "slug": "closer",
+      "title": "Closer",
+      "seconds": 353,
+      "artists": [
+        {
+          "name": "Lady Heroine",
+          "url": "https://open.spotify.com/artist/79MxNSMuV8C1ktf57sKcwR"
+        }
+      ],
+      "album": {
+        "name": "Almost",
+        "url": "https://open.spotify.com/album/73sUApznrjtXHn7rVonWzk"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b273b9296d645349a4adb9335a12",
+        "medium": "https://i.scdn.co/image/ab67616d00001e02b9296d645349a4adb9335a12",
+        "small": "https://i.scdn.co/image/ab67616d00004851b9296d645349a4adb9335a12"
+      },
+      "spotifyUri": "spotify:track:58062aOJmv7QYCKh0T2Em7",
+      "spotifyUrl": "https://open.spotify.com/track/58062aOJmv7QYCKh0T2Em7",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 9,
+      "slug": "love-you-anyway",
+      "title": "Love You Anyway",
+      "seconds": 237,
+      "artists": [
+        {
+          "name": "The Marías",
+          "url": "https://open.spotify.com/artist/2sSGPbdZJkaSE2AbcGOACx"
+        }
+      ],
+      "album": {
+        "name": "Submarine",
+        "url": "https://open.spotify.com/album/03guxdOi12XJbnvxvxbpwG"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b2738aa339341a0b0c813909c831",
+        "medium": "https://i.scdn.co/image/ab67616d00001e028aa339341a0b0c813909c831",
+        "small": "https://i.scdn.co/image/ab67616d000048518aa339341a0b0c813909c831"
+      },
+      "spotifyUri": "spotify:track:3vxvz0JoRDvnx2jG9oPljA",
+      "spotifyUrl": "https://open.spotify.com/track/3vxvz0JoRDvnx2jG9oPljA",
+      "lyricsUrl": "",
+      "note": ""
+    },
+    {
+      "side": "B",
+      "number": 10,
+      "slug": "total-eclipse-of-the-heart",
+      "title": "Total Eclipse of the Heart",
+      "seconds": 319,
+      "artists": [
+        {
+          "name": "Angie McMahon",
+          "url": "https://open.spotify.com/artist/574ERIqzZ5yZU9JhIf3Ysf"
+        }
+      ],
+      "album": {
+        "name": "Total Eclipse of the Heart",
+        "url": "https://open.spotify.com/album/1eVukHgPaEDGGr0GX0m5HJ"
+      },
+      "art": {
+        "large": "https://i.scdn.co/image/ab67616d0000b273b3818374950af45eaea50196",
+        "medium": "https://i.scdn.co/image/ab67616d00001e02b3818374950af45eaea50196",
+        "small": "https://i.scdn.co/image/ab67616d00004851b3818374950af45eaea50196"
+      },
+      "spotifyUri": "spotify:track:05F2PNmqkoYXJpE5QZPWE9",
+      "spotifyUrl": "https://open.spotify.com/track/05F2PNmqkoYXJpE5QZPWE9",
+      "lyricsUrl": "",
+      "note": ""
+    }
+  ]
+}
