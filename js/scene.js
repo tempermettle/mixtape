@@ -6,9 +6,13 @@ import { drawLabel, reelRadius, LABEL, WINDOW } from './tape.js';
 // The page lays itself out as normal HTML. This file then models every part to fit its place on the page:
 // one unit is one CSS pixel on the front of the deck, and the lens is shifted rather than tilted,
 // so the front of the machine lines up exactly with the buttons, links and text above it.
-const LENS = 1700;
+// The room is then turned by `tilt`, and app.js turns the page's own parts by the same angle.
+const LENS = 1400;
 const asset = (name) => new URL(`../assets/${name}`, import.meta.url).href;
 const { sin, cos, PI, max, min } = Math;
+
+// How the keys move: a piano key swings into the case, a small button goes in until it is almost level.
+export const KEY = { hinge: 26, swing: 0.44, face: 7, travel: 6.4 };
 
 // Shapes ----------------------------------------------------------------
 function rounded(target, { x, y, w, h }, r) {
@@ -117,6 +121,7 @@ export async function createScene({ tape, back, air }) {
   };
   softbox(13, 7, -3, 4.2, 6, 3.4, '#ffe6c2');
   softbox(12, 9, -3.5, 1, 8, 1.25, '#ffe9cc');
+  softbox(22, 22, 0, -8, 7, 1.65, '#ffe2bd'); // the shelf in front, which a pressed key faces
   scene.environment = pmrem.fromScene(around, 0.02, 0.1, 100).texture;
   hdr.dispose(); pmrem.dispose();
 
@@ -129,6 +134,7 @@ export async function createScene({ tape, back, air }) {
     trim: metal('#c2a06a', { roughness: 0.42, bumpScale: 0.05 }),
     key: metal('#e4d9c2', { roughness: 0.56, bumpScale: 0.06 }),
     play: metal('#cfa766', { roughness: 0.48, bumpScale: 0.06 }),
+    button: new T.MeshPhysicalMaterial({ color: '#c9b78f', metalness: 0.45, roughness: 0.62, bumpMap: speckle, bumpScale: 0.15 }),
     steel: new T.MeshStandardMaterial({ color: '#cfc8ba', metalness: 1, roughness: 0.28 }),
     dark: new T.MeshStandardMaterial({ color: '#14100d', roughness: 0.72, metalness: 0.1 }),
     pit: new T.MeshLambertMaterial({ color: '#33271e', side: T.BackSide, envMapIntensity: 0, emissive: '#1d1611' }),
@@ -185,7 +191,9 @@ export async function createScene({ tape, back, air }) {
   lamp.shadow.mapSize.set(2048, 2048);
   lamp.shadow.intensity = 0.3; lamp.shadow.radius = 14; lamp.shadow.bias = -0.0004; lamp.shadow.normalBias = 1.2;
   const fill = new T.DirectionalLight('#a9bdbd', 0.5);
-  scene.add(lamp, lamp.target, fill, fill.target);
+  const room = new T.Group(), inner = new T.Group(); // turns about the middle of the machine
+  room.add(inner); scene.add(room);
+  inner.add(lamp, lamp.target, fill, fill.target);
 
   // Cassette ------------------------------------------------------------------
   // Built once in tenths of a millimetre, then scaled to the page.
@@ -265,7 +273,7 @@ export async function createScene({ tape, back, air }) {
   const ghost = new T.Mesh(new T.BoxGeometry(1004, 638, 100), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   ghost.castShadow = true;
   const world = new T.Group();
-  scene.add(world, cassette, ghost);
+  inner.add(world, cassette, ghost);
 
   // Room and machine, rebuilt whenever the page lays out again -------------------------------
   let sunAt = { x: 0, y: 0, k: 1 };
@@ -294,6 +302,8 @@ export async function createScene({ tape, back, air }) {
     world.traverse((o) => o.geometry?.dispose());
     world.clear();
     geo = r;
+    api.tilt = r.tilt;
+    room.position.x = r.unit.x + r.unit.w / 2; inner.position.x = -room.position.x; room.rotation.y = r.tilt;
     const g = { door: new T.Group(), unit: new T.Group(), keys: {} };
     const deep = r.w * 0.1, thick = r.small ? 120 : 250, bayDeep = deep + 24;
     const plate = grow(r.deck, -r.rim);
@@ -307,7 +317,7 @@ export async function createScene({ tape, back, air }) {
     const keybed = grow(r.keybed, 0), readout = r.readout, dials = r.counter;
     add(g.unit, slab(plate, 6, 9, 1.3, [{ ...r.bay, r: 9 }, { ...readout, r: 7 }, { ...r.wheels, r: 4 }, { ...r.track, r: 3 }, { ...keybed, r: 7 }]), mat.plate);
     const pit = (q, depth) => add(g.unit, new T.BoxGeometry(q.w + 2, q.h + 2, depth), mat.pit, { x: mid(q)[0], y: mid(q)[1], z: -depth / 2 - 1.5, cast: false });
-    pit(r.bay, bayDeep); pit(keybed, 34); add(g.unit, new T.PlaneGeometry(r.wheels.w + 4, r.wheels.h + 4), mat.slot, { x: mid(r.wheels)[0], y: mid(r.wheels)[1], z: -8.8, cast: false }); pit(r.track, 9);
+    pit(r.bay, bayDeep); pit(keybed, 58); add(g.unit, new T.PlaneGeometry(r.wheels.w + 4, r.wheels.h + 4), mat.slot, { x: mid(r.wheels)[0], y: mid(r.wheels)[1], z: -8.8, cast: false }); pit(r.track, 9);
     for (const q of [readout, keybed, r.wheels]) // turned edge around each opening
       add(g.unit, slab(grow(q, 2.4), 8, 3.4, 1.1, [{ ...grow(q, -0.4), r: 6 }]), mat.trim, { z: 1.7 });
     [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b], i) => screw(g.unit, a > 0 ? plate.x + 11 : plate.x + plate.w - 11, b > 0 ? -plate.y - 11 : -plate.y - plate.h + 11, 0, [0.5, 2.1, 1.3, 2.8][i]));
@@ -315,7 +325,7 @@ export async function createScene({ tape, back, air }) {
     // Song plate
     add(g.unit, new T.PlaneGeometry(readout.w, readout.h), mat.card, { x: mid(readout)[0], y: mid(readout)[1], z: -6, cast: false });
     add(g.unit, slab(grow(r.art, 4), 6, 5, 1.3, [{ ...grow(r.art, 0.5), r: 5 }]), mat.trim, { z: 0 }); // frame around the art, never over it
-    add(g.unit, new T.PlaneGeometry(r.art.w, r.art.h), mat.paper, { x: mid(r.art)[0], y: mid(r.art)[1], z: -4, cast: false });
+    add(g.unit, new T.PlaneGeometry(r.art.w, r.art.h), mat.card, { x: mid(r.art)[0], y: mid(r.art)[1], z: -4, cast: false });
 
     // Counter wheels and the slider
     g.wheels = [...r.digits].reverse().map((d, i) => {
@@ -332,11 +342,13 @@ export async function createScene({ tape, back, air }) {
     // Keys
     for (const [name, q] of Object.entries(r.keys)) {
       const k = pianoKey(q, name === 'play' ? mat.play : mat.key);
-      k.position.set(...mid(q), 0); k.castShadow = true;
-      g.unit.add(k); g.keys[name] = k;
+      k.castShadow = true;
+      const hinge = new T.Group(); // along the top edge, inside the case
+      hinge.position.set(mid(q)[0], -q.y, -KEY.hinge); k.position.set(0, -q.h / 2, KEY.hinge);
+      hinge.add(k); g.unit.add(hinge); g.keys[name] = hinge;
     }
     for (const [name, q] of Object.entries(r.buttons)) {
-      const k = add(g.unit, new T.RoundedBoxGeometry(q.w, q.h, 12, 5, 4), name === 'main' ? mat.dark : mat.key, { x: mid(q)[0], y: mid(q)[1], z: 1 });
+      const k = add(g.unit, new T.RoundedBoxGeometry(q.w, q.h, 12, 5, 4), mat.button, { x: mid(q)[0], y: mid(q)[1], z: 1 });
       g.keys[name] = k;
     }
 
@@ -365,20 +377,18 @@ export async function createScene({ tape, back, air }) {
     // Shelf and wall
     const floor = r.shelfY, back = -thick - 14;
     add(world, new T.PlaneGeometry(6000, 5000), wall.material, { x: size.w / 2, y: -floor + 500, z: back, cast: false }).geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? 5000 : 6000); });
-    const plank = new T.RoundedBoxGeometry(5200, 46, 190 - back, 4, 5), pu = plank.attributes.uv, pp = plank.attributes.position, pn = plank.attributes.normal;
+    const lip = r.small ? 26 : 62;
+    const plank = new T.RoundedBoxGeometry(5200, 24, lip - back, 4, 3), pu = plank.attributes.uv, pp = plank.attributes.position, pn = plank.attributes.normal;
     for (let i = 0; i < pu.count; i++) pu.setXY(i, pp.getX(i), pn.getY(i) > 0.6 || pn.getY(i) < -0.6 ? pp.getZ(i) : pp.getY(i));
-    add(world, plank, mat.shelf, { x: size.w / 2, y: -floor - 23, z: back + (190 - back) / 2 });
+    add(world, plank, mat.shelf, { x: size.w / 2, y: -floor - 12, z: back + (lip - back) / 2 });
 
     const u2 = wall.u, S2 = (max(size.w, size.h) / 2) * 1.15, half = size.w / 2 / S2, top = (size.h / 2 - r.unit.y) / S2;
+    u2.uOff.value.set(size.w / 2, -floor + 500);
     u2.uScale.value = S2; u2.uMid.value.set(size.w / 2, -size.h / 2); u2.uDeckTop.value = top;
     sunAt = { x: min(0.62, half * 0.74), y: half > 0.7 ? 0.1 : top + 0.1, k: half > 0.7 ? 1.4 : 0.8 };
     placeSun();
 
-    // The song list, and the case the tape came in
-    if (r.list) {
-      add(world, slab(r.list, 2, 3, 0.8), mat.paper);
-      add(world, slab({ ...r.list, w: 19 }, 2, 24, 1.5), mat.paper, { z: 0.6 });
-    }
+    // The song card on a phone, and the case the tape came in
     if (r.songs) { add(world, slab(r.songs, 2, 4, 0.8), mat.paper); add(world, slab({ ...r.songs, w: 12 }, 2, 16, 1.5), mat.paper, { z: 0.6 }); }
     const cw = r.w * 1.09, ch = r.h * 1.1, cd = r.w * 0.17, box = new T.Group();
     box.position.set(r.rest.x + r.w * 0.62, -r.unit.y + ch / 2 + 1, -r.w * 0.36);
@@ -406,16 +416,16 @@ export async function createScene({ tape, back, air }) {
   }
 
   // Lens -----------------------------------------------------------------------
-  function resize(w, h, eyeY) {
+  function resize(w, h, eyeX, eyeY) {
     size = { w, h };
     const dpr = min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     air.width = back.width; air.height = back.height;
-    api.eye.x = w / 2; api.eye.y = eyeY;
-    camera.position.set(w / 2, -eyeY, LENS);
+    api.eye.x = eyeX; api.eye.y = eyeY;
+    camera.position.set(eyeX, -eyeY, LENS);
     const n = camera.near / LENS;
-    camera.projectionMatrix.makePerspective((-w / 2) * n, (w / 2) * n, eyeY * n, (eyeY - h) * n, camera.near, camera.far);
+    camera.projectionMatrix.makePerspective(-eyeX * n, (w - eyeX) * n, eyeY * n, (eyeY - h) * n, camera.near, camera.far);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
 
@@ -450,7 +460,16 @@ export async function createScene({ tape, back, air }) {
   }
 
   const api = {
-    LENS, eye: { x: 0, y: 0 },
+    LENS, eye: { x: 0, y: 0 }, tilt: 0,
+    // Where a point of the turned room lands on the page, and back again for a given depth.
+    toPage(x, y, z) {
+      const X = x - api.eye.x, s = sin(api.tilt), c = cos(api.tilt), k = LENS / (LENS + X * s - z * c);
+      return { x: api.eye.x + (X * c + z * s) * k, y: api.eye.y + (y - api.eye.y) * k };
+    },
+    toRoom(px, py, z) {
+      const p = px - api.eye.x, s = sin(api.tilt), c = cos(api.tilt), X = (p * (LENS - z * c) - LENS * z * s) / (LENS * c - p * s);
+      return { x: api.eye.x + X, y: api.eye.y + ((py - api.eye.y) * (LENS + X * s - z * c)) / LENS };
+    },
     resize, build, setRoom,
     counter(values) { parts?.wheels.forEach((w, i) => { w.rotation.x = (values[i] * PI * 2) / (i === 1 ? 12 : 10); }); dirty = true; },
     still(on) { playing = !on; },
@@ -477,7 +496,12 @@ export async function createScene({ tape, back, air }) {
       dirty = true;
     },
     slider(at) { parts.slider.position.x = geo.track.x + 8 + (geo.track.w - 16) * at; dirty = true; },
-    key(name, down) { const k = parts.keys[name]; if (k) { k.position.z = -down * (geo.keys[name] ? 11 : 4) + (geo.keys[name] ? 0 : 1); k.rotation.x = geo.keys[name] ? down * 0.05 : 0; dirty = shadows = true; } },
+    key(name, down) {
+      const k = parts.keys[name];
+      if (!k) return;
+      if (geo.keys[name]) k.rotation.x = down * KEY.swing; else k.position.z = 1 - down * KEY.travel;
+      dirty = shadows = true;
+    },
     // Keeps a picture of the old pose on the top layer, to fade away over the new one.
     snapshot(rects) {
       const k = back.width / size.w;

@@ -77,9 +77,8 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
       rx: mix(rest.rx, front.rx, up), ry: mix(rest.ry, front.ry, up),
     };
     if (p.grab) { // keep it exactly under the finger, however close to the viewer it comes
-      const { LENS, eye } = view, far = LENS / (LENS - rest.z), near = (LENS - hand.z) / LENS;
-      const under = (o, r, d) => o + ((r - o) * far + d) * near;
-      const cx = under(eye.x, rest.x + w / 2, p.dx) - w / 2, cy = under(eye.y, rest.y + h / 2, p.dy) - h / 2;
+      const from = view.toPage(rest.x + w / 2, rest.y + h / 2, rest.z), to = view.toRoom(from.x + p.dx, from.y + p.dy, hand.z);
+      const cx = to.x - w / 2, cy = to.y - h / 2;
       hand.x = mix(hand.x, cx, p.grab); hand.y = mix(hand.y, cy, p.grab);
     }
     const at = (k) => mix(held[k], hand[k], p.free);
@@ -311,7 +310,8 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     },
     drop() {
       gsap.killTweensOf(pose);
-      const x = geo.rest.x + pose.dx + geo.w / 2, y = geo.rest.y + pose.dy + geo.h / 2, { bay } = geo;
+      const { rest, bay } = geo, from = view.toPage(rest.x + geo.w / 2, rest.y + geo.h / 2, rest.z);
+      const { x, y } = view.toRoom(from.x + pose.dx, from.y + pose.dy, 0);
       const over = x > bay.x - bay.w * 0.2 && x < bay.x + bay.w * 1.2 && y > bay.y - bay.h * 0.5 && y < bay.y + bay.h * 1.5;
       if (over) return go({ loaded: true, play: false });
       travel = gsap.to(pose, { dx: 0, dy: 0, grab: 0, duration: 0.45, ease: 'back.out(1.2)', onUpdate: draw, onComplete: () => { travel = null; } });

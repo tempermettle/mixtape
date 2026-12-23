@@ -1,5 +1,6 @@
 import { loadTape, clock } from './data.js';
-import { drawJcard, markCurrent, drawCard } from './cards.js';
+import { artistNames } from './data.js';
+import { drawJcard, markCurrent, songDetails, drawActions, fetchCover } from './cards.js';
 import { createScene } from './scene.js';
 import { createDeck } from './deck.js';
 import { createCounter } from './counter.js';
@@ -16,19 +17,44 @@ const tape = await loadTape(new URL('../tracks.json', import.meta.url));
 const query = new URLSearchParams(location.search);
 const start = tape.bySlug(query.get('song')) ?? tape.order[0];
 
+const pointActions = drawActions($('[data-actions]'));
 let shownTrack = null, deck = null;
+// The song the tape is set to. The list marks it straight away.
 function showTrack(track) {
   if (track === shownTrack) return;
   shownTrack = track;
   room.dataset.side = track.side;
-  drawCard(card, $('[data-actions]'), track);
-  $('[data-length]').textContent = clock(track.seconds);
+  fetchCover(track);
+  fetchCover(tape.sides[track.side].tracks[track.number]);
   seek.max = track.seconds;
   markCurrent(jcard, track);
   const row = jcard.querySelector('[aria-current]').getBoundingClientRect(), box = jcard.getBoundingClientRect();
   if (row.top < box.top) jcard.scrollTop -= box.top - row.top + 12;
   else if (row.bottom > box.bottom) jcard.scrollTop += row.bottom - box.bottom + 12;
 }
+
+// The song you can hear. Its details appear when the reels turn, and fade rather than swap.
+let heard = null, details = null;
+function reveal(track) {
+  if (track === heard) return;
+  heard = track;
+  const old = details;
+  details = null;
+  if (old) { old.classList.remove('on'); old.inert = true; setTimeout(() => old.remove(), 700); }
+  pointActions(track);
+  $('[data-no]').textContent = track ? `${track.side}${track.number}` : '';
+  $('[data-title]').textContent = track?.title ?? '';
+  $('[data-artist]').textContent = track ? artistNames(track) : '';
+  const length = $('[data-length]');
+  length.classList.toggle('on', !!track);
+  if (!track) return;
+  length.textContent = clock(track.seconds);
+  const { el, ready } = songDetails(track);
+  details = el;
+  card.append(el);
+  ready.then(() => { if (details === el) { el.getBoundingClientRect(); el.classList.add('on'); } });
+}
+
 let shownTime = '', counter = null;
 function showTime(seconds, track) {
   seek.value = seconds;
@@ -45,6 +71,7 @@ drawJcard(jcard, tape, (track) => { openList(false); deck?.pick(track); });
 jcard.querySelector('.put-back').addEventListener('click', () => openList(false));
 if (drawer.matches) room.append(jcard);
 showTrack(start);
+pointActions(null);
 showTime(0, start);
 openList(false);
 
@@ -60,29 +87,40 @@ function layout() {
   const r = {
     small: phone.matches, w: tapeEl.offsetWidth, h: tapeEl.offsetHeight, rim: 0,
     unit, deck: spot($('.deck')), player: spot($('.player')), bay: spot($('.bay')),
-    readout: spot(card), art: spot($('.art')), keybed: spot($('.keys')),
+    readout: spot(card), art: spot($('.well')), keybed: spot($('.keys')),
     counter: spot($('.counter')), wheels: spot($('.wheels')), digits: $$('.wheels i').map(spot),
     track: { x: track.x, y: track.y + track.h / 2 - 3, w: track.w, h: 6 },
     keys: Object.fromEntries($$('[data-key]').map((n) => [n.dataset.key, spot(n)])),
     buttons: Object.fromEntries($$('[data-button]').map((n) => [n.dataset.button, spot(n)])),
     rest: slot, shelfY: unit.y + unit.h,
-    list: drawer.matches ? null : spot(jcard),
+    tilt: ((phone.matches ? -9 : -20) * Math.PI) / 180,
     songs: phone.matches ? spot(pull) : null,
   };
-  view.resize(rig.offsetWidth, rig.offsetHeight, unit.y - (phone.matches ? 60 : 90));
+  view.resize(rig.offsetWidth, rig.offsetHeight, unit.x + unit.w / 2, unit.y - (phone.matches ? 70 : 150));
   view.build(r);
   view.slider(Number(seek.value) / shownTrack.seconds);
-  if (shownKey) view.key('play', 1);
+  for (const name in press) showPress(name);
   counter?.show();
+  lean($('.unit'), unit);
+  if (phone.matches) lean(pull, r.songs); else pull.style.transform = '';
   placeTape();
   return r;
+}
+
+// Turns a real part of the page by the same angle as the room behind it.
+function lean(node, at, then = '') {
+  if (!view.tilt) return;
+  node.style.transformOrigin = `${view.eye.x - at.x}px ${view.eye.y - at.y}px`;
+  node.style.transform = `perspective(${view.LENS}px) rotateY(${view.tilt}rad) ${then}`;
 }
 
 // The real button that sits over the drawn tape.
 let inDeck = false;
 function placeTape() {
   const at = spot($(inDeck ? '.bay' : '.slot'));
-  tapeEl.style.transform = `translate(${at.x + (at.w - tapeEl.offsetWidth) / 2}px, ${at.y + (at.h - tapeEl.offsetHeight) / 2}px)`;
+  const move = `translate3d(${at.x + (at.w - tapeEl.offsetWidth) / 2}px, ${at.y + (at.h - tapeEl.offsetHeight) / 2}px, ${inDeck ? 0 : -at.w * 0.17}px)`;
+  tapeEl.style.transform = move;
+  lean(tapeEl, { x: 0, y: 0 }, move);
   tapeEl.setAttribute('aria-label', inDeck ? 'Take the tape out' : `Put the tape in, side ${shownTrack.side} up`);
 }
 
@@ -102,18 +140,35 @@ view.fade = () => {
   gsap.fromTo(air, { opacity: 1 }, { opacity: 0, duration: 0.25, onComplete: () => { air.getContext('2d').clearRect(0, 0, air.width, air.height); air.style.opacity = 1; } });
 };
 
-// Keys sink while pressed, and PLAY stays down.
-const press = {};
-function sink(name, down, quick) {
-  const p = (press[name] ??= { at: 0 });
-  gsap.to(p, { at: down, duration: down ? 0.06 : 0.16, ease: down ? 'power2.in' : 'back.out(2.500)', overwrite: true, onUpdate: () => view.key(name, p.at) });
+// Keys go all the way in, and PLAY latches there until something lets it out.
+const LATCH = 0.86, press = {};
+const partOf = (name) => $(`[data-key="${name}"], [data-button="${name}"]`);
+function sink(name, to) {
+  const p = (press[name] ??= { at: 0, since: 0 });
+  const down = to > p.at, now = performance.now();
+  if (down) p.since = now;
+  gsap.to(p, {
+    at: to, overwrite: true,
+    delay: down ? 0 : Math.max(0, 0.11 - (now - p.since) / 1000), // even a quick tap reaches the bottom
+    duration: down ? 0.075 : to ? 0.1 : 0.22, ease: down ? 'power3.in' : to ? 'power1.out' : 'back.out(2.2)',
+    onUpdate: () => showPress(name),
+  });
 }
+function showPress(name) {
+  view.key(name, press[name].at);
+  partOf(name)?.style.setProperty('--press', press[name].at);
+}
+const restAt = (name) => (name === 'play' && shownKey ? LATCH : 0);
 let held = null;
 addEventListener('pointerdown', (e) => {
   const b = e.target.closest?.('[data-key], [data-button]');
   if (b) sink((held = b.dataset.key ?? b.dataset.button), 1);
 });
-const letGo = () => { if (held) sink(held, held === 'play' && shownKey ? 1 : 0); held = null; };
+const letGo = () => { if (held) sink(held, restAt(held)); held = null; };
+addEventListener('click', (e) => { // pressed from the keyboard
+  const b = e.detail === 0 && e.target.closest?.('[data-key], [data-button]');
+  if (b) { const name = b.dataset.key ?? b.dataset.button; sink(name, 1); setTimeout(() => sink(name, restAt(name)), 90); }
+});
 addEventListener('pointerup', letGo);
 addEventListener('pointercancel', letGo);
 
@@ -138,14 +193,16 @@ deck = createDeck({
     view.slider(position / track.seconds);
     room.dataset.state = state;
     view.still(state !== 'playing' || calm.matches);
-    if (track !== roomTrack) changeRoom(track);
+    // Nothing shows until the tape is in and turning. Pausing or scrubbing leaves the song up.
+    if (state === 'playing') { reveal(track); if (track !== roomTrack) changeRoom(track); }
+    else if (track !== heard || !['stopped', 'winding'].includes(state)) reveal(null);
     room.classList.toggle('ended', ended);
     inDeck = loaded;
     placeTape();
     if (keyDown !== shownKey) {
       shownKey = keyDown;
       $('[data-key=play]').setAttribute('aria-pressed', keyDown);
-      if (held !== 'play') sink('play', keyDown ? 1 : 0);
+      if (held !== 'play') sink('play', restAt('play'));
     }
   },
 });
@@ -189,6 +246,11 @@ function openList(open, refocus = true) {
 }
 pull.addEventListener('click', () => openList(true));
 $('[data-scrim]').addEventListener('click', () => openList(false));
+// Scrolling anywhere scrolls the list while it is out, and the list shows when there is more below.
+room.addEventListener('wheel', (e) => { if (!jcard.contains(e.target) && room.classList.contains('list-open')) jcard.scrollTop += e.deltaY; }, { passive: true });
+const more = () => jcard.classList.toggle('more', jcard.scrollHeight - jcard.clientHeight - jcard.scrollTop > 8);
+jcard.addEventListener('scroll', more, { passive: true });
+new ResizeObserver(more).observe(jcard);
 addEventListener('keydown', (e) => { if (e.key === 'Escape') openList(false); });
 
 let waiting = 0;

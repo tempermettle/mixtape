@@ -29,31 +29,47 @@ export function markCurrent(el, track) {
   }
 }
 
-// The current song, set into the front of the machine.
-export function drawCard(el, actions, track) {
-  const artists = track.artists.flatMap((a, i) => [i ? ', ' : null, link(a.url, a.name)]);
-  const img = h('img', { alt: `Album art for ${track.album.name}. Opens the song on Spotify.`, width: 640, height: 640, decoding: 'async' });
-  const art = link(track.spotifyUrl, img, { className: 'art' });
-  img.onerror = () => {
-    art.classList.add('art-missing');
-    art.replaceChildren(h('b', {}, track.title));
-  };
+// Fetches a cover ahead of time, so it is there when its song comes on.
+function cover(track, img = new Image()) {
   img.sizes = '190px';
   img.srcset = `${track.art.medium} 300w, ${track.art.large} 640w`;
   img.src = track.art.large;
+  return img;
+}
+export const fetchCover = (track) => { if (track) cover(track); };
 
-  el.replaceChildren(art,
+// One song's details. Returns the element and a promise for when its cover is ready to be seen.
+export function songDetails(track) {
+  const artists = track.artists.flatMap((a, i) => [i ? ', ' : null, link(a.url, a.name)]);
+  const img = h('img', { alt: `Album art for ${track.album.name}. Opens the song on Spotify.`, width: 640, height: 640, decoding: 'async' });
+  const art = link(track.spotifyUrl, img, { className: 'art' });
+  const ready = new Promise((done) => {
+    img.onerror = () => {
+      art.classList.add('art-missing');
+      art.replaceChildren(h('b', {}, track.title));
+      done();
+    };
+    img.onload = () => img.decode().then(done, done);
+    setTimeout(done, 4000); // a slow cover should not hold the words back for ever
+  });
+  cover(track, img);
+  const el = h('div', { className: 'song' }, art,
     h('div', { className: 'words' },
-      h('header', {},
-        h('span', { className: 'no', 'data-no': '' }, `${track.side}${track.number}`),
-        link(track.spotifyUrl, h('img', { src: new URL('../img/spotify-logo.svg', import.meta.url).href, alt: 'Spotify', width: 76, height: 21 }), { className: 'logo' })),
-      h('h2', { 'data-title': '' }, track.title),
-      h('p', { className: 'artists', 'data-artist': '' }, ...artists),
+      h('header', {}, h('span', { className: 'no' }, `${track.side}${track.number}`)),
+      h('h2', {}, track.title),
+      h('p', { className: 'artists' }, ...artists),
       h('p', { className: 'album', title: track.album.name }, link(track.album.url, track.album.name)),
       track.note ? h('p', { className: 'note' }, track.note) : null));
+  return { el, ready };
+}
 
-  actions.replaceChildren(
-    link(track.spotifyUrl, 'Listen on Spotify', { className: 'main', 'data-button': 'main' }),
-    link(lyricsFor(track).url, 'Lyrics', { 'data-button': 'lyrics' }),
-    h('button', { type: 'button', 'data-share': '', 'data-button': 'share' }, 'Share'));
+// The three small buttons stay put and point at whatever is playing.
+export function drawActions(el) {
+  const spotify = link('#', h('img', { src: new URL('../img/spotify-logo.svg', import.meta.url).href, alt: 'Listen on Spotify', width: 76, height: 21 }), { className: 'main', 'data-button': 'main' });
+  const lyrics = link('#', 'Lyrics', { 'data-button': 'lyrics' });
+  el.replaceChildren(spotify, lyrics, h('button', { type: 'button', 'data-share': '', 'data-button': 'share' }, 'Share'));
+  return (track) => {
+    el.inert = !track;
+    if (track) { spotify.href = track.spotifyUrl; lyrics.href = lyricsFor(track).url; }
+  };
 }

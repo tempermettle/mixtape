@@ -60,13 +60,13 @@ export function createWall(normalMap) {
   const u = {
     uTop: { value: new T.Color(WALL[0]) }, uLow: { value: new T.Color(WALL[1]) }, uSky: { value: new T.Color() }, uLean: { value: 0 }, uGlow: { value: new T.Color() },
     uW: { value: PATTERNS.map(() => 0) }, uT: { value: 40 }, uScale: { value: 1 }, uDeckTop: { value: 0 },
-    uMid: { value: new T.Vector2() }, uAt: { value: new T.Vector2() },
+    uMid: { value: new T.Vector2() }, uOff: { value: new T.Vector2() }, uAt: { value: new T.Vector2() },
   };
   const material = new T.MeshStandardMaterial({ normalMap, normalScale: new T.Vector2(0.32, 0.32), roughness: 0.95, envMapIntensity: 0.25 });
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWall; uniform vec2 uMid; uniform float uScale;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = ((modelMatrix * vec4(position, 1.)).xy - uMid) / uScale;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWall; uniform vec2 uMid, uOff; uniform float uScale;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = (position.xy + uOff - uMid) / uScale;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 paint = mix(uLow, uTop, smoothstep(-.35, .55, vWall.y)); diffuseColor.rgb = paint * .46;')
       // Light that is already in the room, so shadows stay soft, and then the light with a shape to it.
