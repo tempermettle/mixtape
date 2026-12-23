@@ -7,10 +7,10 @@
   --ink: #231b12;
   --pen: #23263cdb;
   --rust: #7a3520;
-  --tw: clamp(172px, min(17.400vw, (100svh - var(--player-h) - var(--shelf) - 78px) / 2.260), 350px); /* tape width: everything mechanical scales from it */
+  --tw: clamp(172px, min(17.400vw, (100svh - var(--player-h) - var(--shelf) - 146px) / 2.260), 350px); /* tape width: everything mechanical scales from it */
   --th: calc(var(--tw) * .6355);
   --player-h: 152px;
-  --shelf: clamp(66px, 10.500svh, 116px);
+  --shelf: clamp(92px, 15svh, 180px);
   --focus: #ffd27d;
 }
 @media (max-height: 779px) { :root { --player-h: 80px; } }
@@ -45,10 +45,9 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
 
 .panel { grid-area: panel; min-width: 0; display: grid; grid-template-rows: 1fr auto auto; gap: calc(var(--tw) * .045); }
 .readout, .song { min-width: 0; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 13px; }
-.song { grid-area: 1 / 1 / 2 / 3; opacity: 0; transition: opacity .55s ease-in-out; }
-.song.on { opacity: 1; transition: opacity .9s ease-in-out .15s; }
+.song { grid-area: 1 / 1 / 2 / 3; position: relative; }
 .well { grid-area: 1 / 1; width: var(--art); height: var(--art); margin: calc((var(--box) - var(--art)) / 2) 0; }
-.readout { padding: 11px; --art: calc(var(--tw) * .540); --box: max(calc(var(--art) + 8px), 126px); }
+.readout { overflow: hidden; border-radius: 6px; padding: 11px; --art: calc(var(--tw) * .540); --box: max(calc(var(--art) + 8px), 126px); }
 .art { display: grid; width: var(--art); height: var(--art); border-radius: 4px; }
 .art img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 @media (min-width: 1360px) { .art img { border-radius: 8px; } }
@@ -91,7 +90,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
 .tape:active { cursor: grabbing; }
 
 /* J-card */
-.jcard { grid-area: list; position: relative; justify-self: end; width: min(100%, var(--list-w, 356px)); max-height: calc(100svh - var(--shelf) - 20px); overflow-y: auto; padding: 13px 13px 12px 32px; scrollbar-width: thin; scrollbar-color: #7a5a3a99 transparent; overscroll-behavior: contain; background: linear-gradient(90deg, #0002 0, #0000 16px, #0002 21px, #fff4 22px, #fff0 38px), linear-gradient(175deg, #e6dabd, #d3c39c); border-radius: 2px; box-shadow: 0 10px 30px #2a1c1040, 0 1px 3px #2a1c1050; }
+.jcard { grid-area: list; position: relative; justify-self: end; width: min(100%, var(--list-w, 356px)); max-height: calc(100svh - 40px); margin-bottom: calc(20px - var(--shelf)); align-self: center; overflow-y: auto; padding: 13px 13px 12px 32px; scrollbar-width: thin; scrollbar-color: #7a5a3a99 transparent; overscroll-behavior: contain; background: linear-gradient(90deg, #0002 0, #0000 16px, #0002 21px, #fff4 22px, #fff0 38px), linear-gradient(175deg, #e6dabd, #d3c39c); border-radius: 2px; box-shadow: 0 10px 30px #2a1c1040, 0 1px 3px #2a1c1050; }
 .jcard::after { content: ""; position: sticky; display: block; bottom: -12px; height: 44px; margin: -44px 0 0; background: linear-gradient(#d6c7a100, #d6c7a1f2); pointer-events: none; opacity: 0; transition: opacity .2s; }
 .jcard.more::after { opacity: 1; }
 .jcard header { display: flex; align-items: baseline; gap: 10px; border-bottom: 3px double var(--rust); padding-bottom: 5px; }
@@ -124,7 +123,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
   .pull span { writing-mode: vertical-rl; rotate: 180deg; font: 400 24px/1 Hand; color: var(--pen); }
   .scrim { display: block; position: fixed; inset: 0; background: #0009; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; z-index: 5; }
   .list-open .scrim { opacity: 1; visibility: visible; }
-  .jcard { position: fixed; z-index: 10; left: 0; top: 0; bottom: 0; width: min(400px, 92vw); max-height: none; background: linear-gradient(90deg, #0002 0, #0000 18px, #0003 23px, #fff5 24px, #fff0 40px), linear-gradient(175deg, #ece0c3, #d6c59c); transform: translateX(-104%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .8, .3, 1), visibility .3s; padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
+  .jcard { position: fixed; z-index: 10; left: 0; top: 0; bottom: 0; width: min(400px, 92vw); max-height: none; margin: 0; align-self: stretch; background: linear-gradient(90deg, #0002 0, #0000 18px, #0003 23px, #fff5 24px, #fff0 40px), linear-gradient(175deg, #ece0c3, #d6c59c); transform: translateX(-104%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .8, .3, 1), visibility .3s; padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
   .list-open .jcard { transform: none; visibility: visible; box-shadow: 0 0 60px #000; }
   .jcard li button { height: 44px; } .jcard li b { font-size: 22px; }
   .put-back { display: block; min-height: 44px; min-width: 52px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -132,7 +131,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
 
 /* Phone and upright tablet: one column */
 @media (max-width: 699px), (max-width: 899px) and (orientation: portrait) {
-  :root { --tw: clamp(150px, min(47vw, 21svh), 290px); --shelf: 26px; }
+  :root { --tw: clamp(150px, min(47vw, 20svh), 290px); --shelf: 60px; }
   .rig { grid-template: "rest" 1fr "unit" auto / minmax(0, 540px); padding: 12px 10px calc(var(--shelf) + env(safe-area-inset-bottom)); }
   .unit, .rest { left: 0; } .unit { width: 97%; justify-self: center; padding: 9px; gap: 13px; }
   .deck { grid-template: "bay" auto "panel" auto "keys" auto / minmax(0, 1fr); gap: 11px; padding: 15px 15px 12px; }

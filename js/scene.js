@@ -14,6 +14,14 @@ const { sin, cos, PI, max, min } = Math;
 // How the keys move: a piano key swings into the case, a small button goes in until it is almost level.
 export const KEY = { hinge: 26, swing: 0.44, face: 7, travel: 6.4 };
 
+// The drum the song details turn on. It has six flat sides, and it sits back a little as each corner comes past.
+const SIDES = 6;
+export const DRUM = {
+  step: PI / 3, flat: cos(PI / 6),
+  // How far behind the window its axle is, for a side this tall.
+  axle(at, h) { return -4 - h * cos(PI / 6 - (at - Math.floor(at)) * DRUM.step); },
+};
+
 // Shapes ----------------------------------------------------------------
 function rounded(target, { x, y, w, h }, r) {
   const b = -y - h, t = -y, R = x + w;
@@ -84,6 +92,7 @@ export async function createScene({ tape, back, air }) {
   const renderer = new T.WebGLRenderer({ canvas: back, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
+  renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -119,8 +128,8 @@ export async function createScene({ tape, back, air }) {
     const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ alphaMap: map, transparent: true, side: T.DoubleSide, color: new T.Color(warm).multiplyScalar(bright) }));
     m.position.set(x, y, z); m.lookAt(0, 0, 0); around.add(m);
   };
-  softbox(13, 7, -3, 4.2, 6, 3.4, '#ffe6c2');
-  softbox(12, 9, -3.5, 1, 8, 1.25, '#ffe9cc');
+  softbox(13, 7, -3, 5.4, 6, 2.5, '#ffe6c2');
+  softbox(12, 9, -3.5, 1, 8, 0.8, '#ffe9cc');
   softbox(22, 22, 0, -8, 7, 1.65, '#ffe2bd'); // the shelf in front, which a pressed key faces
   scene.environment = pmrem.fromScene(around, 0.02, 0.1, 100).texture;
   hdr.dispose(); pmrem.dispose();
@@ -136,6 +145,10 @@ export async function createScene({ tape, back, air }) {
     play: metal('#cfa766', { roughness: 0.48, bumpScale: 0.06 }),
     button: new T.MeshPhysicalMaterial({ color: '#c9b78f', metalness: 0.45, roughness: 0.62, bumpMap: speckle, bumpScale: 0.15 }),
     steel: new T.MeshStandardMaterial({ color: '#cfc8ba', metalness: 1, roughness: 0.28 }),
+    iron: new T.MeshStandardMaterial({ color: '#3a2f27', roughness: 0.6, metalness: 0.4, envMapIntensity: 0.7 }),
+    shade: new T.MeshBasicMaterial({ color: '#2a2412', transparent: true, depthWrite: false, opacity: 0.34, alphaMap: new T.CanvasTexture(paint(128, 64, (c) => {
+      c.fillStyle = '#000'; c.fillRect(0, 0, 128, 64); c.filter = 'blur(9px)'; c.fillStyle = '#fff'; c.fillRect(22, 20, 84, 24);
+    })) }),
     dark: new T.MeshStandardMaterial({ color: '#14100d', roughness: 0.72, metalness: 0.1 }),
     pit: new T.MeshLambertMaterial({ color: '#33271e', side: T.BackSide, envMapIntensity: 0, emissive: '#1d1611' }),
     sheen: new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.1, toneMapped: false, map: new T.CanvasTexture(paint(256, 160, (c) => {
@@ -161,6 +174,10 @@ export async function createScene({ tape, back, air }) {
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = diffuse * (.25 + 6.5 * dot(sampledDiffuseColor.rgb, vec3(.4, .4, .2)));');
   };
   mat.card = new T.MeshStandardMaterial({ color: '#8d7a5a', roughness: 0.85, bumpMap: speckle, bumpScale: 0.3, envMapIntensity: 0.8 }); // the plate behind the song, lit by the room like everything else
+  // The drum the song details turn on only shows through its window.
+  const window_ = [new T.Plane(new T.Vector3(0, -1, 0), 0), new T.Plane(new T.Vector3(0, 1, 0), 0)];
+  mat.face = mat.card.clone(); mat.edge = mat.trim.clone();
+  mat.face.clippingPlanes = mat.edge.clippingPlanes = window_;
   const wall = createWall(wallN);
   // A number wheel: digits printed right round it.
   const wheelFor = (n) => {
@@ -177,6 +194,8 @@ export async function createScene({ tape, back, air }) {
     return new T.MeshStandardMaterial({ map: t, roughness: 0.6, envMapIntensity: 0.5, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.28 });
   };
   mat.tens = wheelFor(10); mat.sixes = wheelFor(12); // tens of seconds only count to five, so 0 to 5 goes round twice
+  const below = new T.Plane(new T.Vector3(0, -1, 0), 0); // the wheels are taller than their window, so keep them out of the one above
+  mat.tens.clippingPlanes = mat.sixes.clippingPlanes = [below];
 
   const add = (parent, geo, material, { x = 0, y = 0, z = 0, cast = true, receive = true } = {}) => {
     const m = new T.Mesh(geo, material);
@@ -304,6 +323,7 @@ export async function createScene({ tape, back, air }) {
     geo = r;
     api.tilt = r.tilt;
     room.position.x = r.unit.x + r.unit.w / 2; inner.position.x = -room.position.x; room.rotation.y = r.tilt;
+    scene.environmentRotation.y = r.tilt + 0.35; // the lights stay where they were as the machine turns
     const g = { door: new T.Group(), unit: new T.Group(), keys: {} };
     const deep = r.w * 0.1, thick = r.small ? 120 : 250, bayDeep = deep + 24;
     const plate = grow(r.deck, -r.rim);
@@ -322,10 +342,22 @@ export async function createScene({ tape, back, air }) {
       add(g.unit, slab(grow(q, 2.4), 8, 3.4, 1.1, [{ ...grow(q, -0.4), r: 6 }]), mat.trim, { z: 1.7 });
     [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b], i) => screw(g.unit, a > 0 ? plate.x + 11 : plate.x + plate.w - 11, b > 0 ? -plate.y - 11 : -plate.y - plate.h + 11, 0, [0.5, 2.1, 1.3, 2.8][i]));
 
-    // Song plate
-    add(g.unit, new T.PlaneGeometry(readout.w, readout.h), mat.card, { x: mid(readout)[0], y: mid(readout)[1], z: -6, cast: false });
-    add(g.unit, slab(grow(r.art, 4), 6, 5, 1.3, [{ ...grow(r.art, 0.5), r: 5 }]), mat.trim, { z: 0 }); // frame around the art, never over it
-    add(g.unit, new T.PlaneGeometry(r.art.w, r.art.h), mat.card, { x: mid(r.art)[0], y: mid(r.art)[1], z: -4, cast: false });
+    // Song details, on a six-sided drum
+    pit(readout, readout.h * 0.36);
+    g.drum = new T.Group();
+    g.drum.position.set(...mid(readout), 0);
+    window_[0].constant = -readout.y; window_[1].constant = readout.y + readout.h; below.constant = -readout.y - readout.h - 2;
+    const flat = { x: -readout.w / 2, y: -readout.h / 2, w: readout.w, h: readout.h };
+    const art = { ...r.art, x: r.art.x - mid(readout)[0], y: r.art.y + mid(readout)[1] };
+    const faceGeo = slab(grow(flat, -0.6), 2, 4, 1.2), frameGeo = slab(grow(art, 4), 6, 4, 1.3, [{ ...grow(art, 0.5), r: 5 }]);
+    g.faces = Array.from({ length: SIDES }, () => {
+      const face = new T.Group(), out = DRUM.flat * readout.h;
+      add(face, faceGeo, mat.face, { z: out, cast: false });
+      face.frame = add(face, frameGeo, mat.edge, { z: out + 3, cast: false }); // around the art, never over it
+      g.drum.add(face);
+      return face;
+    });
+    g.unit.add(g.drum);
 
     // Counter wheels and the slider
     g.wheels = [...r.digits].reverse().map((d, i) => {
@@ -377,13 +409,25 @@ export async function createScene({ tape, back, air }) {
     // Shelf and wall
     const floor = r.shelfY, back = -thick - 14;
     add(world, new T.PlaneGeometry(6000, 5000), wall.material, { x: size.w / 2, y: -floor + 500, z: back, cast: false }).geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? 5000 : 6000); });
-    const lip = r.small ? 26 : 62;
+    const lip = r.small ? 22 : 46, corner = r.unit.x - r.unit.w * (r.small ? 0.5 : 0.34);
+    add(world, new T.PlaneGeometry(5000, 5000).rotateY(PI / 2), wall.far, { x: corner, y: -floor + 500, z: back + 2500, cast: false }).geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 5000; });
     const plank = new T.RoundedBoxGeometry(5200, 24, lip - back, 4, 3), pu = plank.attributes.uv, pp = plank.attributes.position, pn = plank.attributes.normal;
     for (let i = 0; i < pu.count; i++) pu.setXY(i, pp.getX(i), pn.getY(i) > 0.6 || pn.getY(i) < -0.6 ? pp.getZ(i) : pp.getY(i));
     add(world, plank, mat.shelf, { x: size.w / 2, y: -floor - 12, z: back + (lip - back) / 2 });
+    // Soft shade where the shelf meets the end wall
+    add(world, new T.PlaneGeometry(lip - back + 150, 170).rotateY(PI / 2), mat.shade, { x: corner + 0.6, y: -floor - 26, z: (lip + back) / 2, cast: false, receive: false });
+    // Iron brackets holding it up
+    const reach = (lip - back) * 0.8, drop = r.small ? 70 : 120;
+    for (const at of [0.1, 0.9, 2.1]) {
+      const b = new T.Group(), bar = (len, y, z, rx) => { const m = add(b, new T.RoundedBoxGeometry(13, 5, len, 2, 1.5), mat.iron, { y, z }); m.rotation.x = rx; };
+      b.position.set(r.unit.x + r.unit.w * at, -floor - 24, back);
+      bar(reach, -3, reach / 2, 0); bar(drop, -drop / 2, 3, PI / 2);
+      bar(Math.hypot(reach * 0.8, drop * 0.8), -drop * 0.45, reach * 0.42, -Math.atan2(drop * 0.8, reach * 0.8));
+      world.add(b);
+    }
 
     const u2 = wall.u, S2 = (max(size.w, size.h) / 2) * 1.15, half = size.w / 2 / S2, top = (size.h / 2 - r.unit.y) / S2;
-    u2.uOff.value.set(size.w / 2, -floor + 500);
+    u2.uOff.value.set(size.w / 2, -floor + 500); wall.farOff.value.set(0, -floor + 500);
     u2.uScale.value = S2; u2.uMid.value.set(size.w / 2, -size.h / 2); u2.uDeckTop.value = top;
     sunAt = { x: min(0.62, half * 0.74), y: half > 0.7 ? 0.1 : top + 0.1, k: half > 0.7 ? 1.4 : 0.8 };
     placeSun();
@@ -493,6 +537,14 @@ export async function createScene({ tape, back, air }) {
         reels[n].pack.scale.set(s, s, 1);
         reels[n].spool.rotation.z += way * spin * (PI / 180);
       }
+      dirty = true;
+    },
+    drum(at, filled) {
+      parts.drum.position.z = DRUM.axle(at, geo.readout.h);
+      parts.faces.forEach((f, k) => {
+        const i = Math.round(at) + ((((k - Math.round(at)) % SIDES) + SIDES + 2) % SIDES) - 2; // the turn this side is on
+        f.rotation.x = (at - i) * DRUM.step; f.visible = Math.abs(at - i) < 1.5; f.frame.visible = filled(i);
+      });
       dirty = true;
     },
     slider(at) { parts.slider.position.x = geo.track.x + 8 + (geo.track.w - 16) * at; dirty = true; },

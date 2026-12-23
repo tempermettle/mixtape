@@ -1,7 +1,7 @@
 import { loadTape, clock } from './data.js';
 import { artistNames } from './data.js';
 import { drawJcard, markCurrent, songDetails, drawActions, fetchCover } from './cards.js';
-import { createScene } from './scene.js';
+import { createScene, DRUM } from './scene.js';
 import { createDeck } from './deck.js';
 import { createCounter } from './counter.js';
 import { roomFor } from './rooms.js';
@@ -11,6 +11,7 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 const gsap = window.gsap;
 const room = $('.room'), rig = $('.rig'), tapeEl = $('.tape'), seek = $('[data-seek]');
 const jcard = $('#jcard'), card = $('#card'), pull = $('[data-pull]');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const drawer = matchMedia('(max-width: 1359px)'), phone = matchMedia('(max-width: 699px), (max-width: 899px) and (orientation: portrait)');
 
 const tape = await loadTape(new URL('../tracks.json', import.meta.url));
@@ -33,14 +34,42 @@ function showTrack(track) {
   else if (row.bottom > box.bottom) jcard.scrollTop += row.bottom - box.bottom + 12;
 }
 
-// The song you can hear. Its details appear when the reels turn, and fade rather than swap.
-let heard = null, details = null;
+// The song you can hear. Its details sit on a drum in the machine, and the drum turns to a blank side
+// when the song goes and to the next one when it comes on.
+const drum = { at: 0, goal: 0, speed: 0, faces: new Map() };
+let heard = null;
+function turnTo(el) {
+  drum.goal += 1;
+  for (const old of drum.faces.values()) old.inert = true;
+  if (el) { drum.faces.set(drum.goal, el); card.append(el); }
+  if (calm.matches) { drum.at = drum.goal; el?.animate({ opacity: [0, 1] }, 350); }
+  showDrum();
+}
+function showDrum() {
+  const h = card.offsetHeight;
+  for (const [i, el] of drum.faces) {
+    if (drum.at - i >= 1) { el.remove(); drum.faces.delete(i); continue; }
+    el.style.visibility = Math.abs(i - drum.at) < 1.2 ? '' : 'hidden';
+    el.style.transform = `translateZ(${DRUM.axle(drum.at, h)}px) rotateX(${(i - drum.at) * DRUM.step}rad) translateZ(${DRUM.flat * h}px)`;
+  }
+  view.drum(drum.at, (i) => drum.faces.has(i));
+}
+// A geared wheel: it gets going, runs at a steady speed and drops into place with a small knock.
+function runDrum(time, ms) {
+  if (drum.at === drum.goal) return;
+  for (let left = Math.min(ms, 60) / 1000; left > 0; left -= 0.004) {
+    const dt = Math.min(left, 0.004);
+    drum.speed += (110 * (drum.goal - drum.at) - 15 * drum.speed) * dt;
+    drum.speed = Math.min(2.6, drum.speed);
+    drum.at += drum.speed * dt;
+  }
+  if (Math.abs(drum.goal - drum.at) < 0.0008 && Math.abs(drum.speed) < 0.02) { drum.at = drum.goal; drum.speed = 0; }
+  showDrum();
+}
 function reveal(track) {
   if (track === heard) return;
+  if (heard) turnTo(null);
   heard = track;
-  const old = details;
-  details = null;
-  if (old) { old.classList.remove('on'); old.inert = true; setTimeout(() => old.remove(), 700); }
   pointActions(track);
   $('[data-no]').textContent = track ? `${track.side}${track.number}` : '';
   $('[data-title]').textContent = track?.title ?? '';
@@ -50,9 +79,7 @@ function reveal(track) {
   if (!track) return;
   length.textContent = clock(track.seconds);
   const { el, ready } = songDetails(track);
-  details = el;
-  card.append(el);
-  ready.then(() => { if (details === el) { el.getBoundingClientRect(); el.classList.add('on'); } });
+  ready.then(() => { if (heard === track) turnTo(el); });
 }
 
 let shownTime = '', counter = null;
@@ -93,15 +120,20 @@ function layout() {
     keys: Object.fromEntries($$('[data-key]').map((n) => [n.dataset.key, spot(n)])),
     buttons: Object.fromEntries($$('[data-button]').map((n) => [n.dataset.button, spot(n)])),
     rest: slot, shelfY: unit.y + unit.h,
-    tilt: ((phone.matches ? -9 : -20) * Math.PI) / 180,
+    tilt: ((phone.matches ? -14 : -31) * Math.PI) / 180,
     songs: phone.matches ? spot(pull) : null,
   };
-  view.resize(rig.offsetWidth, rig.offsetHeight, unit.x + unit.w / 2, unit.y - (phone.matches ? 70 : 150));
+  view.resize(rig.offsetWidth, rig.offsetHeight, unit.x + unit.w / 2, unit.y + unit.h * 0.42);
   view.build(r);
   view.slider(Number(seek.value) / shownTrack.seconds);
   for (const name in press) showPress(name);
   counter?.show();
   lean($('.unit'), unit);
+  if (view.tilt) { // the drum turns behind a window, so it needs the same viewpoint as the machine around it
+    card.style.perspective = `${view.LENS * Math.cos(view.tilt)}px`;
+    card.style.perspectiveOrigin = `${view.eye.x - view.LENS * Math.sin(view.tilt) - r.readout.x}px ${view.eye.y - r.readout.y}px`;
+  }
+  showDrum();
   if (phone.matches) lean(pull, r.songs); else pull.style.transform = '';
   placeTape();
   return r;
@@ -131,7 +163,7 @@ try {
   console.error(error);
   room.classList.add('flat');
   const nothing = () => {};
-  view = { LENS: 1700, eye: { x: 0, y: 0 }, setRoom: () => nothing, counter: nothing, still: nothing, resize: nothing, build: nothing, pose: nothing, reels: nothing, slider: nothing, key: nothing, snapshot: nothing, render: nothing };
+  view = { LENS: 1700, eye: { x: 0, y: 0 }, setRoom: () => nothing, counter: nothing, drum: nothing, still: nothing, resize: nothing, build: nothing, pose: nothing, reels: nothing, slider: nothing, key: nothing, snapshot: nothing, render: nothing };
 }
 const air = $('.air');
 view.fade = () => {
@@ -173,7 +205,6 @@ addEventListener('pointerup', letGo);
 addEventListener('pointercancel', letGo);
 
 // Each song has its own light, and the day drifts from one to the next.
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let roomTrack = start;
 view.setRoom(roomFor(start))(1);
 const fade = { t: 1 };
@@ -207,7 +238,7 @@ deck = createDeck({
   },
 });
 deck.refresh();
-gsap.ticker.add(() => view.render());
+gsap.ticker.add((time, ms) => { runDrum(time, ms); view.render(); });
 room.classList.add('ready');
 
 const keys = { rew: deck.previous, ff: deck.next, play: deck.play, stop: deck.stop, flip: deck.flip };

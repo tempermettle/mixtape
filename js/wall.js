@@ -62,15 +62,22 @@ export function createWall(normalMap) {
     uW: { value: PATTERNS.map(() => 0) }, uT: { value: 40 }, uScale: { value: 1 }, uDeckTop: { value: 0 },
     uMid: { value: new T.Vector2() }, uOff: { value: new T.Vector2() }, uAt: { value: new T.Vector2() },
   };
-  const material = new T.MeshStandardMaterial({ normalMap, normalScale: new T.Vector2(0.32, 0.32), roughness: 0.95, envMapIntensity: 0.25 });
-  material.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
+  const make = (own, far) => {
+    const material = new T.MeshStandardMaterial({ normalMap, normalScale: new T.Vector2(0.32, 0.32), roughness: 0.95, envMapIntensity: 0.25 });
+    material.customProgramCacheKey = () => `wall${far}`;
+    material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u, own);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWall; uniform vec2 uMid, uOff; uniform float uScale;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = (position.xy + uOff - uMid) / uScale;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 paint = mix(uLow, uTop, smoothstep(-.35, .55, vWall.y)); diffuseColor.rgb = paint * .46;')
       // Light that is already in the room, so shadows stay soft, and then the light with a shape to it.
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat lit = lights(vWall); totalEmissiveRadiance += paint * uSky * uSky * .36 + paint * 1.05 * uGlow * lit;');
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+float lit = ${far ? '.10' : 'lights(vWall)'}; totalEmissiveRadiance += paint * uSky * uSky * ${far ? '.42' : '.36'} + paint * 1.05 * uGlow * lit;`);
+    };
+    return material;
   };
-  return { material, u };
+  // The wall with the shelf on it, and the one it meets in the corner, which the sun does not reach.
+  const farOff = { value: new T.Vector2() };
+  return { material: make({}, false), far: make({ uOff: farOff }, true), farOff, u };
 }
