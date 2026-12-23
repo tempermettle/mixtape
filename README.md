@@ -32,3 +32,7 @@ The wood, wall and lighting are CC0. See `assets/CREDITS.md`.
 ## Keys
 
 Space plays and stops. F flips the tape. Left and right change songs. In the song list, up and down move and Enter plays.
+
+## Putting it online
+
+Every push to `main` publishes the tape to https://tempermettle.github.io/mixtape/.
