@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- share -->
+<title>urs by NIKI | Don't read into it</title>
+<meta name="description" content="Side A, song 2 on a mixtape called Don't read into it. The tape is already wound to it.">
+<link rel="canonical" href="https://tempermettle.github.io/mixtape/s/urs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Don't read into it">
+<meta property="og:title" content="urs by NIKI">
+<meta property="og:description" content="Side A, song 2 on a mixtape called Don't read into it. The tape is already wound to it.">
+<meta property="og:url" content="https://tempermettle.github.io/mixtape/s/urs/">
+<meta property="og:image" content="https://tempermettle.github.io/mixtape/og/urs.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cassette on a shelf, labelled urs by NIKI by hand">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<meta name="theme-color" content="#14110e">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/covered-by-your-grace.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/vendor/three.min.js">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/gsap.min.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main class="room" data-cue="urs" data-side="A" data-state="ejected">
+  <h1 class="sr-only" data-tape-title></h1>
+
+  <div class="stage">
+    <canvas class="back" aria-hidden="true"></canvas>
+    <div class="rig">
+      <nav class="jcard" id="jcard" aria-label="Song list"></nav>
+
+      <div class="rest">
+        <div class="slot"></div>
+        <button class="pull" aria-controls="jcard" aria-expanded="false" data-pull><span>Songs</span></button>
+      </div>
+
+      <div class="unit">
+        <section class="deck" aria-label="Cassette deck">
+          <div class="bay"></div>
+
+          <div class="panel">
+            <article class="readout" id="card" aria-label="Current song"><div class="well" aria-hidden="true"></div></article>
+            <div class="counter">
+              <span class="wheels" aria-hidden="true" data-wheels></span>
+              <input class="track" type="range" min="0" value="0" step="1" aria-label="Position in song" data-seek>
+              <span class="length" data-length></span>
+            </div>
+            <div class="actions" data-actions></div>
+          </div>
+
+          <div class="keys">
+            <button class="key" data-key="rew" aria-label="REW, previous song"><span class="cap"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M12 1v14L2 8zM22 1v14L12 8z"/></svg><span>REW</span></span></button>
+            <button class="key" data-key="play" aria-label="PLAY" aria-pressed="false"><span class="cap"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M7 1l12 7-12 7z"/></svg><span>PLAY</span></span></button>
+            <button class="key" data-key="stop" aria-label="STOP, press again to eject"><span class="cap"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M6 2h12v12H6z"/></svg><span>STOP</span></span></button>
+            <button class="key" data-key="ff" aria-label="FF, next song"><span class="cap"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 1v14l10-7zM12 1v14l10-7z"/></svg><span>FF</span></span></button>
+            <button class="key" data-key="flip" aria-label="FLIP the tape"><span class="cap"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M4 7a8 5 0 0 1 14-2.600L20 2v6h-6l2.300-2A5.500 3.300 0 0 0 7 7zM20 9a8 5 0 0 1-14 2.600L4 14V8h6l-2.300 2A5.500 3.300 0 0 0 17 9z"/></svg><span>FLIP</span></span></button>
+          </div>
+        </section>
+        <div class="player" id="player"></div>
+      </div>
+
+      <button class="tape" data-tape-button></button>
+    </div>
+    <canvas class="air" aria-hidden="true"></canvas>
+  </div>
+
+  <p class="sr-only" aria-live="polite"><span data-no></span> <span data-title></span> <span data-artist></span> <span data-note></span></p>
+  <div class="scrim" data-scrim></div>
+
+  <dialog class="share" aria-labelledby="share-what">
+    <h2 id="share-what" data-what></h2>
+    <p data-who></p>
+    <p class="share-link" data-link></p>
+    <button type="button" class="share-copy" data-copy aria-live="polite">Copy link</button>
+    <div class="share-places" data-places></div>
+    <button type="button" class="share-done" data-done>Close</button>
+  </dialog>
+  <!-- plain -->
+<noscript><p class="plain">urs by NIKI. <a href="https://open.spotify.com/track/50oEtTUNlce4TuZXQoJzXW">Listen on Spotify</a></p></noscript>
+<!-- /plain -->
+</main>
+</body>
+</html>

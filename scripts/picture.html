@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pictures for shared links</title>
+<!-- Opened by scripts/pictures.mjs. It uses the same tape, shelf and light as the page itself. -->
+<link rel="stylesheet" href="../css/style.css">
+<style>body { margin: 0; } canvas { position: absolute; left: 0; top: 0; width: 1200px; height: 630px; }</style>
+<canvas id="back"></canvas><canvas id="air"></canvas>
+<script type="module">
+import { loadTape, artistNames } from '../js/data.js';
+import { createScene } from '../js/scene.js';
+import { roomFor } from '../js/rooms.js';
+
+const W = 1200, H = 630;
+const tape = await loadTape(new URL('../tracks.json', import.meta.url));
+const track = tape.bySlug(new URLSearchParams(location.search).get('song'));
+const names = Object.keys(tape.sides), side = track?.side ?? names[0];
+const view = await createScene({ tape: track ? { ...tape, lines: [track.title, artistNames(track)] } : tape, back, air });
+
+// The machine is out of the picture, so its parts only need to be somewhere else.
+const w = 800, h = w * 0.6355, shelfY = 588, x = 178, off = { x: -3000, y: shelfY - 400, w: 600, h: 400 }, bit = { ...off, w: 20, h: 20 };
+view.resize(W, H, W / 2, 300);
+view.build({
+  small: false, w, h, rim: 0, unit: off, deck: off, player: bit, bay: { ...bit, w: 200, h: 120 }, readout: { ...bit, w: 200, h: 120 }, art: { ...bit, w: 80, h: 80 },
+  keybed: bit, counter: bit, wheels: bit, digits: [bit, bit, bit], track: bit, keys: {}, buttons: {}, rest: { x: x - 8000 }, shelfY, tilt: 0, songs: null, lit: [W / 2, -H / 2],
+});
+view.setRoom(roomFor(track ?? tape.order[0]))(1);
+view.slider(0);
+view.reels(side === names[0], track ? track.startsAt / tape.sides[side].seconds : 0, 12, 20);
+view.pose({ x, y: shelfY - h + 2, z: -90, rx: 3, ry: -13, rz: 0, turn: names.indexOf(side) * 180, lean: 0, jolt: 0, held: false });
+window.picture = () => {
+  view.touch(); view.render();
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const ctx = out.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(back, 0, 0, W, H);
+  return out.toDataURL('image/jpeg', 0.86);
+};
+window.ready = true;
+</script>

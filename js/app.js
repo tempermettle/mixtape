@@ -4,6 +4,7 @@ import { createScene, DRUM } from './scene.js';
 import { createDeck } from './deck.js';
 import { createCounter } from './counter.js';
 import { roomFor } from './rooms.js';
+import { createShare } from './share.js';
 import { createSilentPlayer } from './player.js';
 import { createSpotifyPlayer } from './spotify.js';
 
@@ -16,7 +17,7 @@ const drawer = matchMedia('(max-width: 1359px)'), phone = matchMedia('(max-width
 
 const tape = await loadTape(new URL('../tracks.json', import.meta.url));
 const query = new URLSearchParams(location.search);
-const start = tape.bySlug(query.get('song')) ?? tape.order[0];
+const start = tape.bySlug(query.get('song') ?? room.dataset.cue) ?? tape.order[0];
 
 const pointActions = drawActions($('[data-actions]'));
 let shownTrack = null, deck = null;
@@ -289,6 +290,9 @@ function openList(open, refocus = true) {
   if (open) (jcard.querySelector('[aria-current]') ?? jcard).focus();
   else if (wasOpen && refocus && drawer.matches) pull.focus();
 }
+const share = createShare({ tape, dialog: $('.share') });
+$('[data-share]').addEventListener('click', () => { if (heard) share(heard); });
+jcard.querySelector('.share-tape').addEventListener('click', () => share());
 pull.addEventListener('click', () => openList(true));
 $('[data-scrim]').addEventListener('click', () => openList(false));
 // Scrolling anywhere scrolls the list while it is out, and the list shows when there is more below.

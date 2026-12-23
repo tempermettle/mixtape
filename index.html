@@ -3,7 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- share -->
 <title>Don't read into it</title>
+<meta name="description" content="A mixtape with 22 songs on 2 sides. Put it in the deck and press PLAY.">
+<link rel="canonical" href="https://tempermettle.github.io/mixtape/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Don't read into it">
+<meta property="og:title" content="Don't read into it">
+<meta property="og:description" content="A mixtape with 22 songs on 2 sides. Put it in the deck and press PLAY.">
+<meta property="og:url" content="https://tempermettle.github.io/mixtape/">
+<meta property="og:image" content="https://tempermettle.github.io/mixtape/og/tape.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cassette on a shelf, labelled Don't read into it by hand">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="theme-color" content="#14110e">
 <link rel="icon" href="data:,">
 <link rel="preload" href="fonts/covered-by-your-grace.woff2" as="font" type="font/woff2" crossorigin>
@@ -58,6 +73,18 @@
 
   <p class="sr-only" aria-live="polite"><span data-no></span> <span data-title></span> <span data-artist></span> <span data-note></span></p>
   <div class="scrim" data-scrim></div>
+
+  <dialog class="share" aria-labelledby="share-what">
+    <h2 id="share-what" data-what></h2>
+    <p data-who></p>
+    <p class="share-link" data-link></p>
+    <button type="button" class="share-copy" data-copy aria-live="polite">Copy link</button>
+    <div class="share-places" data-places></div>
+    <button type="button" class="share-done" data-done>Close</button>
+  </dialog>
+  <!-- plain -->
+<noscript><p class="plain">Don't read into it is a mixtape. The deck needs JavaScript. <a href="https://open.spotify.com/playlist/6tRfHs0s7oi6ODIeAs1MoF">Listen on Spotify</a></p></noscript>
+<!-- /plain -->
 </main>
 </body>
 </html>

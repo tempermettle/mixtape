@@ -100,7 +100,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
 .jcard h2 { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; padding: 9px 4px 3px; color: var(--rust); }
 .jcard ol { list-style: none; padding: 0; }
 .jcard li { border-bottom: 1px solid #6d583455; }
-.jcard li button { position: relative; width: 100%; height: clamp(24px, calc((100svh - 240px) / var(--rows)), 30px); display: grid; grid-template-columns: 16px fit-content(100%) minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 0 4px; text-align: left; font-size: 13px; border-radius: 2px; }
+.jcard li button { position: relative; width: 100%; height: clamp(24px, calc((100svh - 275px) / var(--rows)), 30px); display: grid; grid-template-columns: 16px fit-content(100%) minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 0 4px; text-align: left; font-size: 13px; border-radius: 2px; }
 .jcard li i { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
 .jcard li b { font: 400 18px/1.200 Hand; color: var(--pen); } .jcard li b, .jcard li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jcard time { font-variant-numeric: tabular-nums; }
@@ -109,6 +109,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
 .jcard [aria-current]::before { content: ""; position: absolute; left: -15px; border: solid #0000; border-width: 6px 0 6px 10px; border-left-color: var(--rust); }
 @media (hover: hover) { .jcard li button:hover { background: #b0894a33; } .actions > :hover, .readout a:hover { text-decoration: underline; } }
 
+.share-tape { display: block; margin: 5px auto 0; min-height: 30px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--rust); text-decoration: underline; text-underline-offset: 3px; }
 .pull, .scrim { display: none; }
 
 /* Big screens: the paper grows too */
@@ -128,6 +129,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
   .jcard { position: fixed; z-index: 10; left: 0; top: 0; bottom: 0; width: min(400px, 92vw); max-height: none; margin: 0; align-self: stretch; background: linear-gradient(90deg, #0002 0, #0000 18px, #0003 23px, #fff5 24px, #fff0 40px), linear-gradient(175deg, #ece0c3, #d6c59c); transform: translateX(-104%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .8, .3, 1), visibility .3s; padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
   .list-open .jcard { transform: none; visibility: visible; box-shadow: 0 0 60px #000; }
   .jcard li button { height: 44px; } .jcard li b { font-size: 22px; }
+  .share-tape { min-height: 44px; font-size: 15px; }
   .put-back { display: block; min-height: 44px; min-width: 52px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 }
 
@@ -147,6 +149,19 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: 1px; 
   .pull span { writing-mode: initial; rotate: none; font-size: 28px; }
 }
 @media (max-width: 899px) and (max-height: 779px) and (orientation: portrait) { :root { --player-h: 80px; } }
+
+/* Sharing: another piece of paper */
+.share { margin: auto; width: min(340px, calc(100vw - 32px)); padding: 20px 20px 12px; border: 0; border-radius: 2px; color: var(--ink); background: linear-gradient(175deg, #ece0c3, #d6c59c); box-shadow: 0 18px 50px #0007, 0 1px 3px #0005; }
+.share::backdrop { background: #1a120a80; }
+.share h2 { font: 400 30px/1.050 Hand; color: var(--pen); overflow-wrap: anywhere; }
+.share p { font-weight: 600; } .share .share-link { margin-top: 12px; padding-top: 10px; border-top: 3px double var(--rust); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; user-select: all; }
+.share-copy, .share-places a { display: grid; place-items: center; min-height: 44px; border-radius: 3px; font-weight: 600; }
+.share-copy { width: 100%; margin: 10px 0 8px; background: var(--rust); color: #f7ecd2; }
+.share-places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .share-places a { border: 1px solid #6d583488; text-decoration: none; }
+.share-done { display: block; margin: 6px auto 0; min-height: 44px; padding: 0 16px; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .share-places a:hover { background: #b0894a33; } .share-copy:hover { background: #69290f; } }
+.share :focus-visible, .jcard :focus-visible { outline-color: var(--rust); }
+.plain { position: fixed; inset: auto 0 0; z-index: 20; padding: 14px 18px; background: #e6dabd; text-align: center; }
 
 /* If the browser has no 3D, keep it plain and usable */
 .flat .rig { opacity: 1; } .flat .back { display: none; }

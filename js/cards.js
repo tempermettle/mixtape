@@ -19,7 +19,8 @@ export function drawJcard(el, tape, onPick) {
         h('h2', {}, `Side ${side.name}`, h('span', {}, clock(side.seconds))),
         h('ol', {}, ...side.tracks.map((t) =>
           h('li', {}, h('button', { type: 'button', 'data-slug': t.slug, title: `${t.title}, ${artistNames(t)}`, onclick: () => onPick(t) },
-            h('i', {}, String(t.number)), h('b', {}, t.title), h('span', {}, artistNames(t)), h('time', {}, clock(t.seconds)))))))));
+            h('i', {}, String(t.number)), h('b', {}, t.title), h('span', {}, artistNames(t)), h('time', {}, clock(t.seconds)))))))),
+    h('button', { className: 'share-tape', type: 'button' }, 'Share the whole tape'));
 }
 
 export function markCurrent(el, track) {

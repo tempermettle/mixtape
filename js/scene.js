@@ -450,7 +450,7 @@ export async function createScene({ tape, back, air }) {
     world.add(box);
 
     // Lamp up and to the left, like it is on the wall above the shelf
-    const cx = mid(r.unit)[0], cy = mid(r.unit)[1], far = max(size.w, size.h, 900);
+    const [cx, cy] = r.lit ?? mid(r.unit), far = max(size.w, size.h, 900);
     lamp.position.set(cx - far * 0.55, cy + far * 0.85, far * 0.95);
     lamp.target.position.set(cx + far * 0.02, cy - 20, 0);
     lamp.shadow.camera.near = far * 0.4; lamp.shadow.camera.far = far * 2.6;

@@ -65,6 +65,14 @@ export function drawLabel(tape, side, scale = 2) {
   ctx.font = '600 142px Plate'; ctx.fillText(side, 92, 190);
   ctx.font = '500 40px Plate'; ctx.fillText(tape.format, 92, 454);
   ctx.textAlign = 'right'; ctx.fillText(`Side ${side}`, 912, 454); ctx.textAlign = 'left';
-  writeByHand(ctx, tape.title, { x: b ? 226 : 214, y: b ? 190 : 180, size: b ? 126 : 118, mess: b ? 4.4 : 1, max: 690, ink: b ? '#33242b' : '#23263c' });
+  const ink = b ? '#33242b' : '#23263c';
+  if (!tape.lines) writeByHand(ctx, tape.title, { x: b ? 226 : 214, y: b ? 190 : 180, size: b ? 126 : 118, mess: b ? 4.4 : 1, max: 690, ink });
+  // One song on its own label, for the pictures that go with shared links.
+  else tape.lines.forEach((line, i) => {
+    let size = i ? 74 : 92;
+    ctx.font = `${size}px Hand`;
+    size = Math.max(size * 0.72, Math.min(size, (size * 700) / ctx.measureText(line).width));
+    writeByHand(ctx, line, { x: 212, y: i ? 190 : 117, size, mess: b ? 2.4 : 1, max: 700, ink });
+  });
   return canvas;
 }
