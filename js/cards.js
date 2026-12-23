@@ -29,7 +29,8 @@ export function markCurrent(el, track) {
   }
 }
 
-export function drawCard(el, track) {
+// The current song, set into the front of the machine.
+export function drawCard(el, actions, track) {
   const artists = track.artists.flatMap((a, i) => [i ? ', ' : null, link(a.url, a.name)]);
   const img = h('img', { alt: `Album art for ${track.album.name}. Opens the song on Spotify.`, width: 640, height: 640, decoding: 'async' });
   const art = link(track.spotifyUrl, img, { className: 'art' });
@@ -37,23 +38,22 @@ export function drawCard(el, track) {
     art.classList.add('art-missing');
     art.replaceChildren(h('b', {}, track.title));
   };
-  img.sizes = '260px';
+  img.sizes = '190px';
   img.srcset = `${track.art.medium} 300w, ${track.art.large} 640w`;
   img.src = track.art.large;
 
-  el.replaceChildren(
-    h('button', { className: 'grip', type: 'button', 'data-grip': '', 'aria-controls': 'card-body', 'aria-expanded': 'false' },
-      h('span', { className: 'sr-only' }, 'Song details, '), h('b', {}, track.title), h('span', {}, artistNames(track))),
-    h('div', { className: 'card-body', id: 'card-body' },
-      h('div', { className: 'mount' }, art),
-      h('div', { className: 'words' },
-        h('h2', {}, track.title),
-        h('p', { className: 'artists' }, ...artists),
-        h('p', { className: 'album' }, link(track.album.url, track.album.name)),
-        track.note ? h('p', { className: 'note' }, track.note) : null),
-      h('div', { className: 'actions' },
-        link(track.spotifyUrl, 'Listen on Spotify', { className: 'main' }),
-        link(lyricsFor(track).url, 'Lyrics'),
-        h('button', { type: 'button', 'data-share': '' }, 'Share')),
-      link(track.spotifyUrl, h('img', { src: new URL('../img/spotify-logo.svg', import.meta.url).href, alt: 'Spotify', width: 84, height: 23 }), { className: 'logo' })));
+  el.replaceChildren(art,
+    h('div', { className: 'words' },
+      h('header', {},
+        h('span', { className: 'no', 'data-no': '' }, `${track.side}${track.number}`),
+        link(track.spotifyUrl, h('img', { src: new URL('../img/spotify-logo.svg', import.meta.url).href, alt: 'Spotify', width: 76, height: 21 }), { className: 'logo' })),
+      h('h2', { 'data-title': '' }, track.title),
+      h('p', { className: 'artists', 'data-artist': '' }, ...artists),
+      h('p', { className: 'album', title: track.album.name }, link(track.album.url, track.album.name)),
+      track.note ? h('p', { className: 'note' }, track.note) : null));
+
+  actions.replaceChildren(
+    link(track.spotifyUrl, 'Listen on Spotify', { className: 'main', 'data-button': 'main' }),
+    link(lyricsFor(track).url, 'Lyrics', { 'data-button': 'lyrics' }),
+    h('button', { type: 'button', 'data-share': '', 'data-button': 'share' }, 'Share'));
 }

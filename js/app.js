@@ -1,95 +1,169 @@
-import { loadTape, clock, artistNames } from './data.js';
-import { drawTape, windTape } from './tape.js';
+import { loadTape, clock } from './data.js';
 import { drawJcard, markCurrent, drawCard } from './cards.js';
+import { createScene } from './scene.js';
+import { createDeck } from './deck.js';
+import { createSilentPlayer } from './player.js';
 
-const $ = (s) => document.querySelector(s);
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const gsap = window.gsap;
 const room = $('.room'), rig = $('.rig'), tapeEl = $('.tape'), seek = $('[data-seek]');
 const jcard = $('#jcard'), card = $('#card'), pull = $('[data-pull]');
-const drawer = matchMedia('(max-width: 1239px)'), phone = matchMedia('(max-width: 699px), (max-width: 899px) and (orientation: portrait)');
+const drawer = matchMedia('(max-width: 1359px)'), phone = matchMedia('(max-width: 699px), (max-width: 899px) and (orientation: portrait)');
 
 const tape = await loadTape(new URL('../tracks.json', import.meta.url));
 const query = new URLSearchParams(location.search);
+const start = tape.bySlug(query.get('song')) ?? tape.order[0];
 
-// Step 1 has no motion: every change jumps straight to its final pose.
-const state = {
-  track: tape.bySlug(query.get('song')) ?? tape.order[0],
-  loaded: query.has('in'),
-  playDown: false,
-  position: 0,
-};
-const sideOf = (t) => tape.sides[t.side];
-
-function place() {
-  const spot = state.loaded ? $('.well') : $('.slot');
-  let x = 0, y = 0;
-  for (let n = spot; n && n !== rig; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-  x += (spot.offsetWidth - tapeEl.offsetWidth) / 2;
-  y += state.loaded ? (spot.offsetHeight - tapeEl.offsetHeight) / 2 : spot.offsetHeight - tapeEl.offsetHeight;
-  tapeEl.style.setProperty('--x', `${x}px`);
-  tapeEl.style.setProperty('--y', `${y}px`);
-}
-
-function renderPosition() {
-  const { track, position } = state, side = sideOf(track);
-  seek.value = position;
-  seek.setAttribute('aria-valuetext', `${clock(position)} of ${clock(track.seconds)}`);
-  $('.counter').style.setProperty('--at', position / track.seconds);
-  $('[data-wheels]').innerHTML = [...clock(position)].map((c) => (c === ':' ? '<b>:</b>' : `<i>${c}</i>`)).join('');
-  windTape(tapeEl, side.name, (track.startsAt + position) / side.seconds);
-}
-
-function keepInView() {
+let shownTrack = null, deck = null;
+function showTrack(track) {
+  if (track === shownTrack) return;
+  shownTrack = track;
+  room.dataset.side = track.side;
+  drawCard(card, $('[data-actions]'), track);
+  $('[data-length]').textContent = clock(track.seconds);
+  seek.max = track.seconds;
+  markCurrent(jcard, track);
   const row = jcard.querySelector('[aria-current]').getBoundingClientRect(), box = jcard.getBoundingClientRect();
   if (row.top < box.top) jcard.scrollTop -= box.top - row.top + 12;
   else if (row.bottom > box.bottom) jcard.scrollTop += row.bottom - box.bottom + 12;
 }
-
-function render() {
-  const { track } = state;
-  room.dataset.side = track.side;
-  room.dataset.tape = state.loaded ? 'in' : 'out';
-  $('[data-no]').textContent = `${track.side}${track.number}`;
-  $('[data-title]').textContent = track.title;
-  $('[data-artist]').textContent = artistNames(track);
-  $('[data-length]').textContent = clock(track.seconds);
-  $('[data-key=play]').setAttribute('aria-pressed', state.playDown);
-  tapeEl.setAttribute('aria-label', state.loaded ? 'Take the tape out' : `Put the tape in, side ${track.side} up`);
-  seek.max = track.seconds;
-  drawCard(card, track);
-  setSheet(false);
-  markCurrent(jcard, track);
-  keepInView();
-  renderPosition();
-  place();
+let shownTime = '';
+function showTime(seconds, track) {
+  seek.value = seconds;
+  const time = clock(seconds);
+  if (time === shownTime) return;
+  shownTime = time;
+  $('[data-wheels]').innerHTML = [...time].map((c) => (c === ':' ? '<b>:</b>' : `<i>${c}</i>`)).join('');
+  seek.setAttribute('aria-valuetext', `${time} of ${clock(track.seconds)}`);
 }
 
-const cue = (track) => { Object.assign(state, { track, position: 0 }); openList(false); render(); };
-const step = (by) => {
-  const list = sideOf(state.track).tracks;
-  const next = list[list.indexOf(state.track) + by];
-  if (next) cue(next);
+$('[data-tape-title]').textContent = tape.title;
+drawJcard(jcard, tape, (track) => { openList(false); deck?.pick(track); });
+jcard.querySelector('.put-back').addEventListener('click', () => openList(false));
+if (drawer.matches) room.append(jcard);
+showTrack(start);
+showTime(0, start);
+openList(false);
+
+const spot = (node) => {
+  let x = 0, y = 0;
+  for (let n = node; n && n !== rig; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+  return { x, y, w: node.offsetWidth, h: node.offsetHeight };
 };
 
-const keys = {
-  rew: () => step(-1),
-  ff: () => step(1),
-  play: () => { state.loaded = state.playDown = true; render(); },
-  stop: () => { state.playDown = false; render(); },
-  flip: () => {
-    const names = Object.keys(tape.sides);
-    cue(tape.sides[names[(names.indexOf(state.track.side) + 1) % names.length]].tracks[0]);
+// Where every part sits on the page. The models are built from these.
+function layout() {
+  const slot = spot($('.slot')), track = spot(seek), unit = spot($('.unit'));
+  const r = {
+    small: phone.matches, w: tapeEl.offsetWidth, h: tapeEl.offsetHeight, rim: 0,
+    unit, deck: spot($('.deck')), player: spot($('.player')), bay: spot($('.bay')),
+    readout: spot(card), art: spot($('.art')), keybed: spot($('.keys')),
+    counter: spot($('.counter')), wheels: spot($('.wheels')), digits: $$('.wheels i').map(spot),
+    track: { x: track.x, y: track.y + track.h / 2 - 3, w: track.w, h: 6 },
+    keys: Object.fromEntries($$('[data-key]').map((n) => [n.dataset.key, spot(n)])),
+    buttons: Object.fromEntries($$('[data-button]').map((n) => [n.dataset.button, spot(n)])),
+    rest: slot, shelfY: slot.y + slot.h,
+    list: drawer.matches ? null : spot(jcard),
+    songs: phone.matches ? spot(pull) : null,
+  };
+  view.resize(rig.offsetWidth, rig.offsetHeight, phone.matches ? rig.offsetHeight * 0.3 : Math.max(0, unit.y - 90));
+  view.build(r);
+  view.slider(Number(seek.value) / shownTrack.seconds);
+  if (shownKey) view.key('play', 1);
+  placeTape();
+  return r;
+}
+
+// The real button that sits over the drawn tape.
+let inDeck = false;
+function placeTape() {
+  const at = spot($(inDeck ? '.bay' : '.slot'));
+  tapeEl.style.transform = `translate(${at.x + (at.w - tapeEl.offsetWidth) / 2}px, ${at.y + (at.h - tapeEl.offsetHeight) / 2}px)`;
+  tapeEl.setAttribute('aria-label', inDeck ? 'Take the tape out' : `Put the tape in, side ${shownTrack.side} up`);
+}
+
+let view, shownKey = false;
+try {
+  view = await createScene({ tape, back: $('.back'), air: $('.air') });
+} catch (error) {
+  console.error(error);
+  room.classList.add('flat');
+  const nothing = () => {};
+  view = { LENS: 1700, mood: { b: 0 }, resize: nothing, build: nothing, setMood: nothing, pose: nothing, reels: nothing, slider: nothing, key: nothing, snapshot: nothing, render: nothing };
+}
+const air = $('.air');
+view.fade = () => {
+  const box = (n) => { const r = n.getBoundingClientRect(), o = rig.getBoundingClientRect(); return { x: r.left - o.left - 30, y: r.top - o.top - 30, w: r.width + 60, h: r.height + 40 }; };
+  view.snapshot([box($('.bay')), box($('.slot'))]);
+  gsap.fromTo(air, { opacity: 1 }, { opacity: 0, duration: 0.25, onComplete: () => { air.getContext('2d').clearRect(0, 0, air.width, air.height); air.style.opacity = 1; } });
+};
+
+// Keys sink while pressed, and PLAY stays down.
+const press = {};
+function sink(name, down, quick) {
+  const p = (press[name] ??= { at: 0 });
+  gsap.to(p, { at: down, duration: down ? 0.06 : 0.16, ease: down ? 'power2.in' : 'back.out(2.500)', overwrite: true, onUpdate: () => view.key(name, p.at) });
+}
+let held = null;
+addEventListener('pointerdown', (e) => {
+  const b = e.target.closest?.('[data-key], [data-button]');
+  if (b) sink((held = b.dataset.key ?? b.dataset.button), 1);
+});
+const letGo = () => { if (held) sink(held, held === 'play' && shownKey ? 1 : 0); held = null; };
+addEventListener('pointerup', letGo);
+addEventListener('pointercancel', letGo);
+
+let side = start.side;
+view.setMood(side === tape.order[0].side ? 0 : 1);
+deck = createDeck({
+  tape, view, layout, track: start,
+  player: createSilentPlayer({ speed: Number(query.get('speed')) || 1 }),
+  onChange({ state, ended, keyDown, track, position, loaded }) {
+    showTrack(track);
+    showTime(position, track);
+    view.slider(position / track.seconds);
+    room.dataset.state = state;
+    room.classList.toggle('ended', ended);
+    inDeck = loaded;
+    placeTape();
+    if (keyDown !== shownKey) {
+      shownKey = keyDown;
+      $('[data-key=play]').setAttribute('aria-pressed', keyDown);
+      if (held !== 'play') sink('play', keyDown ? 1 : 0);
+    }
+    if (track.side !== side) {
+      side = track.side;
+      gsap.to(view.mood, { b: side === tape.order[0].side ? 0 : 1, duration: 0.9, ease: 'sine.inOut', overwrite: true, onUpdate() { view.setMood(view.mood.b); } });
+    }
   },
-};
-$('.keys').addEventListener('click', (e) => keys[e.target.closest('[data-key]')?.dataset.key]?.());
-tapeEl.addEventListener('click', () => { state.loaded = !state.loaded; state.playDown = false; render(); });
-seek.addEventListener('input', () => { state.position = Number(seek.value); renderPosition(); });
+});
+deck.refresh();
+gsap.ticker.add(() => view.render());
+room.classList.add('ready');
 
-// The deck, door and tape share one 3D space, and nothing inside it can be layered over them.
-// So when the list or card is an overlay, it moves out of that space.
-function layer() {
-  if (drawer.matches) room.append(jcard); else rig.prepend(jcard);
-  if (phone.matches) room.append(card); else $('.side-table').prepend(card);
-}
+const keys = { rew: deck.previous, ff: deck.next, play: deck.play, stop: deck.stop, flip: deck.flip };
+$('.keys').addEventListener('click', (e) => keys[e.target.closest('[data-key]')?.dataset.key]?.());
+seek.addEventListener('input', () => deck.scrub(Number(seek.value)));
+seek.addEventListener('change', () => deck.scrubEnd());
+
+// Pick the tape up and carry it, or just tap it
+let grip = null, carried = false;
+tapeEl.addEventListener('pointerdown', (e) => {
+  carried = false;
+  if (deck.canDrag()) { grip = { x: e.clientX, y: e.clientY }; tapeEl.setPointerCapture(e.pointerId); }
+});
+tapeEl.addEventListener('pointermove', (e) => {
+  if (!grip) return;
+  const dx = e.clientX - grip.x, dy = e.clientY - grip.y;
+  if (!carried && Math.hypot(dx, dy) < 6) return;
+  if (!deck.canDrag()) { grip = null; return; }
+  if (!carried) { carried = true; deck.grab(); }
+  deck.drag(dx, dy);
+});
+const putDown = () => { if (grip && carried && deck.canDrag()) deck.drop(); grip = null; };
+tapeEl.addEventListener('pointerup', putDown);
+tapeEl.addEventListener('pointercancel', putDown);
+tapeEl.addEventListener('click', () => { if (!carried) deck.toggleTape(); carried = false; });
 
 // Song list: always out on wide screens, a pull-out below that.
 function openList(open, refocus = true) {
@@ -98,42 +172,14 @@ function openList(open, refocus = true) {
   room.classList.toggle('list-open', open);
   jcard.inert = drawer.matches && !open;
   pull.setAttribute('aria-expanded', open);
-  if (open) (jcard.querySelector('[aria-current]') ?? jcard).focus({ preventScroll: false });
+  if (open) (jcard.querySelector('[aria-current]') ?? jcard).focus();
   else if (wasOpen && refocus && drawer.matches) pull.focus();
 }
-// Song card: beside the deck, or a sheet on phones.
-function setSheet(open) {
-  open = open && phone.matches;
-  room.classList.toggle('sheet-open', open);
-  $('#card-body').inert = phone.matches && !open;
-  $('[data-grip]').setAttribute('aria-expanded', open);
-}
 pull.addEventListener('click', () => openList(true));
-$('[data-scrim]').addEventListener('click', () => { openList(false); setSheet(false); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { openList(false); setSheet(false); } });
+$('[data-scrim]').addEventListener('click', () => openList(false));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') openList(false); });
 
-let from = null, swiped = false;
-card.addEventListener('pointerdown', (e) => { from = e.clientY; swiped = false; });
-addEventListener('pointerup', (e) => { // the finger usually leaves the closed sheet before it lifts
-  if (from === null || !phone.matches) return;
-  const moved = e.clientY - from;
-  from = null;
-  if (Math.abs(moved) > 30) { swiped = true; setSheet(moved < 0); }
-});
-addEventListener('pointercancel', () => { from = null; });
-card.addEventListener('click', (e) => {
-  if (swiped) { swiped = false; e.preventDefault(); return; }
-  if (e.target.closest('[data-grip]')) setSheet(!room.classList.contains('sheet-open'));
-});
-
-$('[data-tape-title]').textContent = tape.title;
-drawTape(tapeEl, tape);
-drawJcard(jcard, tape, cue);
-jcard.querySelector('.put-back').addEventListener('click', () => openList(false));
-layer();
-render();
-openList(false);
-new ResizeObserver(place).observe(rig);
-drawer.addEventListener('change', () => { layer(); openList(false, false); });
-phone.addEventListener('change', () => { layer(); setSheet(false); });
-document.fonts.ready.then(place);
+let waiting = 0;
+const relayout = () => { cancelAnimationFrame(waiting); waiting = requestAnimationFrame(deck.refresh); };
+new ResizeObserver(relayout).observe(rig);
+drawer.addEventListener('change', () => { if (drawer.matches) room.append(jcard); else rig.prepend(jcard); openList(false, false); relayout(); });

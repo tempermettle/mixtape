@@ -4,5 +4,11 @@ A mixtape. `tracks.json` holds every song, and the page works out the rest from 
 
 Preview it with `node scripts/serve.mjs`, then open http://127.0.0.1:5210.
 
-Until the animations land, two links help with checking the still scene:
-`?song=mind-loaded` cues a song, and adding `&in` puts the tape in the deck.
+- `js/scene.js` models the deck, the tape and the room. It measures the page and builds the models to fit.
+- `js/deck.js` is the machine: what each button does, and how the tape moves.
+- `js/player.js` keeps time without sound for now. Spotify takes its place next.
+- `js/vendor/three.min.js` is built from `scripts/three-entry.js` with esbuild. Add to that list if the scene needs more of Three.js.
+
+For checking: `?song=mind-loaded` cues a song, and `?speed=40` plays 40 times faster.
+
+The wood, wall and lighting are CC0. See `assets/CREDITS.md`.
