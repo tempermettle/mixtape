@@ -19,7 +19,7 @@ const NEXT = {
 
 // The deck holds two things: a pose (where everything physically is) and a goal (what was asked for).
 // Any request only edits the goal. Motion is then rebuilt from the current pose, so nothing queues.
-export function createDeck({ tape, player, view, layout, track, onChange }) {
+export function createDeck({ tape, player, view, layout, track, sounds, onChange }) {
   const names = Object.keys(tape.sides);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -42,9 +42,10 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     if (next === state) return;
     if (!NEXT[state].includes(next)) console.warn(`Deck: ${state} to ${next} should not happen`);
     state = next;
+    if (state === 'playing') sounds.hush();
     changed();
   }
-  const changed = () => onChange({ state, ended, note, keyDown: ['playing', 'cueing'].includes(state) || (state === 'winding' && goal.play), ...goal });
+  const changed = () => { sounds.wind(state === 'winding' || (!!winding && state !== 'playing')); onChange({ state, ended, note, keyDown: ['playing', 'cueing'].includes(state) || (state === 'winding' && goal.play), ...goal }); };
 
   // Drawing ------------------------------------------------------------
 
@@ -111,6 +112,8 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
       .to(pose, { jolt: 0, duration: 0.09, ease: 'power1.out' }, at + 0.085);
   }
 
+  const hear = (tl, at, name) => tl.call(() => { if (['slide', 'turn', 'lift'].includes(name)) sounds.brush(name); else sounds.knock(name); }, null, at);
+
   function startTravel(fast) {
     const from = heading;
     travel?.kill();
@@ -138,6 +141,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
       Object.assign(pose, goal.loaded ? { door: 0, slide: 0, free: 0, home: 1 } : { door: 1, slide: 1, free: 1, home: 0 }, { turn, bob: 0, jolt: 0, dx: 0, dy: 0, grab: 0 });
       draw();
       tl.to({}, { duration: 0.28 });
+      hear(tl, 0.05, goal.loaded ? 'shut' : 'shelf');
       return;
     }
     if (pose.jolt) tl.to(pose, { jolt: 0, duration: 0.1 }, 0);
@@ -148,10 +152,12 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
 
     if (comingOut && free < 1) {
       if (door < 1) {
+        if (door < 0.3) hear(tl, c, 'open');
         tl.to(pose, { door: 1, duration: 0.25 + 0.4 * (1 - door), ease: 'back.out(1.25)' }, c);
         c += 0.38 * (1 - door);
       }
       if (slide < 1) {
+        if (slide < 0.5) hear(tl, c, 'slide');
         tl.to(pose, { slide: 1, duration: 0.1 + 0.36 * (1 - slide), ease: 'power1.in' }, c);
         c += 0.32 * (1 - slide);
       }
@@ -162,6 +168,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
 
     if (flips) {
       const long = 0.35 + 0.6 * share;
+      hear(tl, c, 'turn');
       tl.to(pose, { turn, duration: long, ease: share > 0.8 ? 'power2.inOut' : 'power2.out' }, c)
         .to(pose, { bob: 1, duration: long * 0.5, ease: 'sine.out' }, c)
         .to(pose, { bob: 0, duration: long * 0.5, ease: 'sine.in' }, c + long * 0.5);
@@ -174,6 +181,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
         if (slide < 1) tl.to(pose, { slide: 1, duration: 0.2 }, c);
         if (home < 1) {
           const long = 0.25 + 0.4 * (1 - home);
+          if (home < 0.1) hear(tl, c, 'lift');
           tl.to(pose, { home: 1, dx: 0, dy: 0, grab: 0, duration: long, ease: 'power2.inOut' }, c);
           c += Math.max(long, flips ? 0.35 + 0.6 * share : 0) - 0.12;
         }
@@ -183,8 +191,10 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
       }
       if (slide > 0) {
         const long = 0.1 + 0.24 * slide;
+        if (slide > 0.4) hear(tl, c, 'slide');
         tl.to(pose, { slide: 0, duration: long, ease: 'power2.in' }, c);
         c += long;
+        hear(tl, c, 'seat');
         tl.to(pose, { door: 1.05, duration: 0.06, ease: 'power1.out' }, c) // the door gives as the tape lands
           .to(pose, { slide: 0.03, duration: 0.05, ease: 'power1.out' }, c)
           .to(pose, { slide: 0, duration: 0.06, ease: 'power1.in' }, c + 0.05);
@@ -196,6 +206,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
         const long = 0.14 + 0.3 * door;
         tl.to(pose, { door: 0, duration: long, ease: 'power3.in' }, c); // stiff at first, then it goes
         c += long;
+        hear(tl, c, 'shut');
         tl.to(pose, { door: 0.028, duration: 0.05, ease: 'power1.out' }, c)
           .to(pose, { door: 0, duration: 0.07, ease: 'power1.in' }, c + 0.05);
         thud(tl, c, geo.w * 0.009);
@@ -203,6 +214,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     } else {
       const long = 0.3 + 0.4 * home;
       tl.to(pose, { home: 0, dx: 0, dy: 0, grab: 0, duration: long, ease: 'power2.inOut' }, c);
+      if (home > 0.1) hear(tl, c + long * 0.92, 'shelf');
       if (pose.door < 1 && free === 1) tl.to(pose, { door: 1, duration: 0.3 }, 0);
     }
     tl.timeScale(fast ? FAST : NORMAL);
@@ -211,6 +223,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
   function windReels() {
     winding?.kill();
     winding = null;
+    if (document.hidden) { winds[goal.track.side] = target(); return; } // nobody is watching, and nothing animates in a hidden tab
     const side = goal.track.side, to = target(), far = Math.abs(winds[side] - to);
     if (far < 0.0004) { winds[side] = to; return; }
     winding = gsap.to(winds, {
@@ -238,6 +251,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     const tl = gsap.timeline({ onUpdate: draw });
     if (!calm.matches) thud(tl, 0, geo.w * 0.007);
     if (state === 'stopped') changed(); else enter('stopped');
+    sounds.knock('pop');
   }
 
   function go(change, { fast = false } = {}) {
@@ -251,6 +265,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     windReels();
     arrive();
     changed();
+    settle();
   }
 
   function tell(what) { note = what; clearTimeout(noteTimer); }
@@ -292,6 +307,10 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
       changed();
     },
   });
+
+  // Going out of sight in the middle of a move: finish it, so the music carries on.
+  const settle = () => { if (document.hidden) { travel?.progress(1); winding?.progress(1); } };
+  document.addEventListener('visibilitychange', settle);
 
   measure();
   heading = destination();

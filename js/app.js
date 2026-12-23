@@ -5,6 +5,7 @@ import { createDeck } from './deck.js';
 import { createCounter } from './counter.js';
 import { roomFor } from './rooms.js';
 import { createShare } from './share.js';
+import { createSwitch } from './sounds.js';
 import { createSilentPlayer } from './player.js';
 import { createSpotifyPlayer } from './spotify.js';
 
@@ -200,16 +201,20 @@ function showPress(name) {
   view.key(name, press[name].at);
   partOf(name)?.style.setProperty('--press', press[name].at);
 }
+// A key that stops the music is heard once the music has stopped.
+const sounds = createSwitch({ button: $('.sounds'), quiet: () => deck?.state === 'playing' });
+let owed = false;
+const click = (name) => { owed = deck?.state === 'playing' && name in keys; sounds.knock(name in keys ? 'key' : 'button'); };
 const restAt = (name) => (name === 'play' && shownKey ? LATCH : 0);
 let held = null;
 addEventListener('pointerdown', (e) => {
   const b = e.target.closest?.('[data-key], [data-button]');
-  if (b) sink((held = b.dataset.key ?? b.dataset.button), 1);
+  if (b) { sink((held = b.dataset.key ?? b.dataset.button), 1); click(held); }
 });
-const letGo = () => { if (held) sink(held, restAt(held)); held = null; };
+const letGo = () => { if (held) { sink(held, restAt(held)); if (held in keys && held !== 'play') sounds.knock('up'); } held = null; };
 addEventListener('click', (e) => { // pressed from the keyboard
   const b = e.detail === 0 && e.target.closest?.('[data-key], [data-button]');
-  if (b) { const name = b.dataset.key ?? b.dataset.button; sink(name, 1); setTimeout(() => sink(name, restAt(name)), 90); }
+  if (b) { const name = b.dataset.key ?? b.dataset.button; sink(name, 1); if (!(name in keys)) click(name); setTimeout(() => sink(name, restAt(name)), 90); }
 });
 addEventListener('pointerup', letGo);
 addEventListener('pointercancel', letGo);
@@ -230,7 +235,7 @@ const silent = query.has('speed') || query.has('silent');
 const player = silent ? createSilentPlayer({ speed: Number(query.get('speed')) || 1 }) : createSpotifyPlayer({ slot: $('#player'), first: start });
 window.tapePlayer = player;
 deck = createDeck({
-  tape, view, layout, track: start,
+  tape, view, layout, track: start, sounds,
   player,
   onChange({ state, ended, note, keyDown, track, position, loaded }) {
     showTrack(track);
@@ -243,6 +248,8 @@ deck = createDeck({
     else if (state === 'playing') { reveal(track); if (track !== roomTrack) changeRoom(track); }
     else if (track !== heard || !['stopped', 'winding', 'cueing'].includes(state)) reveal(null);
     room.classList.toggle('ended', ended);
+    const over = ended ? `End of side ${track.side}. FLIP the tape to carry on.` : '';
+    if ($('[data-side-end]').textContent !== over) $('[data-side-end]').textContent = over;
     inDeck = loaded;
     placeTape();
     if (keyDown !== shownKey) {
@@ -257,7 +264,43 @@ gsap.ticker.add((time, ms) => { runDrum(time, ms); view.render(); });
 room.classList.add('ready');
 
 const keys = { rew: deck.previous, ff: deck.next, play: deck.play, stop: deck.stop, flip: deck.flip };
-$('.keys').addEventListener('click', (e) => keys[e.target.closest('[data-key]')?.dataset.key]?.());
+$('.keys').addEventListener('click', (e) => {
+  const name = e.target.closest('[data-key]')?.dataset.key;
+  if (!name) return;
+  if (e.detail === 0) click(name); // no press came first
+  keys[name]();
+  if (owed) sounds.knock('key', 0.09);
+  owed = false;
+});
+
+// Space plays and stops, F flips, left and right change songs. Whatever has the focus gets first say.
+const SHORT = { ArrowLeft: 'rew', ArrowRight: 'ff', KeyF: 'flip' };
+let swallow = false, tabbed = false;
+addEventListener('pointerdown', () => { tabbed = false; }, true);
+addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbed = true; }, true);
+addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || $('.share').open || room.classList.contains('list-open')) return;
+  const at = e.target.closest?.('button, a, input, [tabindex]');
+  let name = SHORT[e.code];
+  if (e.code === 'Space') {
+    if (tabbed && at && at !== seek) return; // reached with Tab, so Space belongs to it
+    name = shownKey ? 'stop' : 'play';
+  }
+  if (!name || (at === seek && e.code.startsWith('Arrow'))) return;
+  e.preventDefault();
+  if (e.code === 'Space') swallow = true;
+  if (!e.repeat) partOf(name).click();
+});
+addEventListener('keyup', (e) => { if (swallow && e.code === 'Space') { swallow = false; e.preventDefault(); } });
+
+// The song list is one stop for Tab. Up and down move through it.
+jcard.addEventListener('keydown', (e) => {
+  const all = [...jcard.querySelectorAll('[data-slug]')], i = all.indexOf(e.target);
+  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+  if (i < 0 || to === undefined) return;
+  e.preventDefault();
+  all[Math.max(0, Math.min(all.length - 1, to))].focus();
+});
 seek.addEventListener('input', () => deck.scrub(Number(seek.value)));
 seek.addEventListener('change', () => deck.scrubEnd());
 

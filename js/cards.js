@@ -25,6 +25,7 @@ export function drawJcard(el, tape, onPick) {
 
 export function markCurrent(el, track) {
   for (const b of el.querySelectorAll('[data-slug]')) {
+    b.tabIndex = b.dataset.slug === track.slug ? 0 : -1;
     if (b.dataset.slug === track.slug) b.setAttribute('aria-current', 'true');
     else b.removeAttribute('aria-current');
   }
