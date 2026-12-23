@@ -1,4 +1,6 @@
 import * as T from './vendor/three.min.js';
+import { createWall } from './wall.js';
+import { PATTERNS, SHELF } from './rooms.js';
 import { drawLabel, reelRadius, LABEL, WINDOW } from './tape.js';
 
 // The page lays itself out as normal HTML. This file then models every part to fit its place on the page:
@@ -93,10 +95,10 @@ export async function createScene({ tape, back, air }) {
     if (colour) t.colorSpace = T.SRGBColorSpace;
     return t;
   };
-  const [hdr, wood, woodN, woodR, wall, wallN] = await Promise.all([
+  const [hdr, wood, woodN, woodR, wallN] = await Promise.all([
     new T.HDRLoader().loadAsync(asset('saloon.hdr')),
     photo('wood.jpg', 760, true), photo('wood-normal.jpg', 760), photo('wood-rough.jpg', 760),
-    photo('wall.jpg', 900, true), photo('wall-normal.jpg', 900),
+    photo('wall-normal.jpg', 900),
     document.fonts.load('40px Hand'), document.fonts.load('600 40px Plate'), document.fonts.load('500 40px Plate'),
   ]);
   hdr.mapping = T.EquirectangularReflectionMapping;
@@ -129,25 +131,46 @@ export async function createScene({ tape, back, air }) {
     play: metal('#cfa766', { roughness: 0.48, bumpScale: 0.06 }),
     steel: new T.MeshStandardMaterial({ color: '#cfc8ba', metalness: 1, roughness: 0.28 }),
     dark: new T.MeshStandardMaterial({ color: '#14100d', roughness: 0.72, metalness: 0.1 }),
-    pit: new T.MeshLambertMaterial({ color: '#1c1511', side: T.BackSide, envMapIntensity: 0 }),
+    pit: new T.MeshLambertMaterial({ color: '#33271e', side: T.BackSide, envMapIntensity: 0, emissive: '#1d1611' }),
     sheen: new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.1, toneMapped: false, map: new T.CanvasTexture(paint(256, 160, (c) => {
       const f = c.createLinearGradient(30, 0, 200, 150); // a window somewhere behind you
       for (const [at, a] of [[0, 0.35], [0.2, 0.2], [0.21, 0.9], [0.38, 0.6], [0.39, 0.12], [0.46, 0.1], [0.47, 0.5], [0.52, 0.4], [0.53, 0.05], [1, 0]]) f.addColorStop(at, `rgba(255,244,222,${a})`);
       c.filter = 'blur(2px)'; c.fillStyle = f; c.fillRect(-10, -10, 280, 180);
     })) }),
     slot: new T.MeshBasicMaterial({ color: '#0b0806' }),
-    wood: new T.MeshPhysicalMaterial({ map: wood, normalMap: woodN, roughnessMap: woodR, color: '#a39a90', roughness: 1, specularIntensity: 0.3, envMapIntensity: 0.55 }),
-    shelf: new T.MeshPhysicalMaterial({ map: wood, normalMap: woodN, roughnessMap: woodR, color: '#8d8378', roughness: 1, specularIntensity: 0.18, envMapIntensity: 0.45 }),
-    wall: new T.MeshStandardMaterial({ map: wall, normalMap: wallN, normalScale: new T.Vector2(1.2, 1.2), color: '#5d6b65', roughness: 0.95, envMapIntensity: 0.35 }),
+    wood: new T.MeshPhysicalMaterial({ map: wood, normalMap: woodN, roughnessMap: woodR, color: '#c2b8ae', roughness: 1, specularIntensity: 0.3, envMapIntensity: 0.9 }),
+    shelf: new T.MeshPhysicalMaterial({ map: wood, normalMap: woodN, roughnessMap: woodR, color: SHELF, roughness: 0.9, specularIntensity: 0.3, envMapIntensity: 0.6 }),
     glass: new T.MeshPhysicalMaterial({ color: '#e9efe9', metalness: 0, roughness: 0.03, transparent: true, opacity: 0.06, envMapIntensity: 2.2, specularIntensity: 1, depthWrite: false }),
     clear: new T.MeshPhysicalMaterial({ color: '#f3f6f1', roughness: 0.08, transparent: true, opacity: 0.05, envMapIntensity: 1.6, side: T.DoubleSide, depthWrite: false }),
     rim: new T.MeshPhysicalMaterial({ color: '#eef4ee', roughness: 0.12, transparent: true, opacity: 0.16, envMapIntensity: 1.6, depthWrite: false }),
-    paper: new T.MeshStandardMaterial({ color: '#d9cba9', roughness: 0.94, bumpMap: speckle, bumpScale: 0.35, envMapIntensity: 0.6 }),
+    paper: new T.MeshStandardMaterial({ color: '#cdbf9e', roughness: 0.94, bumpMap: speckle, bumpScale: 0.35, envMapIntensity: 0.6 }),
     shell: new T.MeshPhysicalMaterial({ color: '#3d2a1f', roughness: 0.46, specularIntensity: 0.6, envMapIntensity: 0.8, bumpMap: speckle, bumpScale: 0.25, clearcoat: 0.25, clearcoatRoughness: 0.35 }),
     seam: new T.MeshStandardMaterial({ color: '#150e0a', roughness: 0.8 }),
     hub: new T.MeshPhysicalMaterial({ color: '#e3d8c0', roughness: 0.4, clearcoat: 0.3 }),
     needle: new T.MeshStandardMaterial({ color: '#8c2f1c', roughness: 0.5 }),
   };
+
+  // The shelf takes its grain from the photo and its colour from the room.
+  mat.shelf.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = diffuse * (.25 + 6.5 * dot(sampledDiffuseColor.rgb, vec3(.4, .4, .2)));');
+  };
+  mat.card = new T.MeshStandardMaterial({ color: '#8d7a5a', roughness: 0.85, bumpMap: speckle, bumpScale: 0.3, envMapIntensity: 0.8 }); // the plate behind the song, lit by the room like everything else
+  const wall = createWall(wallN);
+  // A number wheel: digits printed right round it.
+  const wheelFor = (n) => {
+    const cell = 160, t = new T.CanvasTexture(paint(cell * n, 128, (c, w, h) => {
+      c.fillStyle = '#17120e'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#ffffff12'; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 5, w, 5);
+      c.fillStyle = '#f6ead0'; c.font = '600 158px Plate'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let i = 0; i <= n; i++) {
+        c.save(); c.translate(i * cell, h / 2); c.rotate(PI / 2); c.fillText(i % (n === 12 ? 6 : 10), 0, 8); c.restore();
+        c.fillStyle = '#0006'; c.fillRect((i + 0.5) * cell - 1.5, 0, 3, h); c.fillStyle = '#f6ead0';
+      }
+    }));
+    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+    return new T.MeshStandardMaterial({ map: t, roughness: 0.6, envMapIntensity: 0.5, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.28 });
+  };
+  mat.tens = wheelFor(10); mat.sixes = wheelFor(12); // tens of seconds only count to five, so 0 to 5 goes round twice
 
   const add = (parent, geo, material, { x = 0, y = 0, z = 0, cast = true, receive = true } = {}) => {
     const m = new T.Mesh(geo, material);
@@ -160,7 +183,7 @@ export async function createScene({ tape, back, air }) {
   const lamp = new T.SpotLight('#ffd9a6', 5, 0, 0.62, 0.9, 0);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(2048, 2048);
-  lamp.shadow.radius = 9; lamp.shadow.bias = -0.0004; lamp.shadow.normalBias = 1.2;
+  lamp.shadow.intensity = 0.3; lamp.shadow.radius = 14; lamp.shadow.bias = -0.0004; lamp.shadow.normalBias = 1.2;
   const fill = new T.DirectionalLight('#a9bdbd', 0.5);
   scene.add(lamp, lamp.target, fill, fill.target);
 
@@ -245,6 +268,7 @@ export async function createScene({ tape, back, air }) {
   scene.add(world, cassette, ghost);
 
   // Room and machine, rebuilt whenever the page lays out again -------------------------------
+  let sunAt = { x: 0, y: 0, k: 1 };
   let geo = null, parts = null, size = { w: 1, h: 1 };
   const screw = (parent, x, y, z, a) => {
     const s = new T.Group();
@@ -283,25 +307,21 @@ export async function createScene({ tape, back, air }) {
     const keybed = grow(r.keybed, 0), readout = r.readout, dials = r.counter;
     add(g.unit, slab(plate, 6, 9, 1.3, [{ ...r.bay, r: 9 }, { ...readout, r: 7 }, { ...r.wheels, r: 4 }, { ...r.track, r: 3 }, { ...keybed, r: 7 }]), mat.plate);
     const pit = (q, depth) => add(g.unit, new T.BoxGeometry(q.w + 2, q.h + 2, depth), mat.pit, { x: mid(q)[0], y: mid(q)[1], z: -depth / 2 - 1.5, cast: false });
-    pit(r.bay, bayDeep); pit(keybed, 34); pit(r.wheels, 12); pit(r.track, 9);
+    pit(r.bay, bayDeep); pit(keybed, 34); add(g.unit, new T.PlaneGeometry(r.wheels.w + 4, r.wheels.h + 4), mat.slot, { x: mid(r.wheels)[0], y: mid(r.wheels)[1], z: -8.8, cast: false }); pit(r.track, 9);
     for (const q of [readout, keybed, r.wheels]) // turned edge around each opening
       add(g.unit, slab(grow(q, 2.4), 8, 3.4, 1.1, [{ ...grow(q, -0.4), r: 6 }]), mat.trim, { z: 1.7 });
     [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b], i) => screw(g.unit, a > 0 ? plate.x + 11 : plate.x + plate.w - 11, b > 0 ? -plate.y - 11 : -plate.y - plate.h + 11, 0, [0.5, 2.1, 1.3, 2.8][i]));
 
-    // Lit readout
-    const glow = paint(256, 128, (c, w, h) => {
-      const f = c.createRadialGradient(w * 0.45, -h * 0.1, 4, w * 0.5, h * 0.3, w * 0.72);
-      f.addColorStop(0, '#ffe9b8'); f.addColorStop(0.5, '#eac47c'); f.addColorStop(1, '#a9742f');
-      c.fillStyle = f; c.fillRect(0, 0, w, h);
-    });
-    const glowMap = new T.CanvasTexture(glow); glowMap.colorSpace = T.SRGBColorSpace;
-    g.glow = new T.MeshStandardMaterial({ color: '#2b1d0c', emissive: '#ffffff', emissiveMap: glowMap, emissiveIntensity: 0.95, roughness: 0.7 });
-    add(g.unit, new T.PlaneGeometry(readout.w, readout.h), g.glow, { x: mid(readout)[0], y: mid(readout)[1], z: -6, cast: false });
+    // Song plate
+    add(g.unit, new T.PlaneGeometry(readout.w, readout.h), mat.card, { x: mid(readout)[0], y: mid(readout)[1], z: -6, cast: false });
     add(g.unit, slab(grow(r.art, 4), 6, 5, 1.3, [{ ...grow(r.art, 0.5), r: 5 }]), mat.trim, { z: 0 }); // frame around the art, never over it
     add(g.unit, new T.PlaneGeometry(r.art.w, r.art.h), mat.paper, { x: mid(r.art)[0], y: mid(r.art)[1], z: -4, cast: false });
 
     // Counter wheels and the slider
-    for (const d of r.digits) add(g.unit, new T.CylinderGeometry(d.h * 0.62, d.h * 0.62, d.w - 2, 40).rotateZ(PI / 2), mat.dark, { x: mid(d)[0], y: mid(d)[1], z: -d.h * 0.62 - 1, cast: false });
+    g.wheels = [...r.digits].reverse().map((d, i) => {
+      const n = i === 1 ? 12 : 10, R = (d.h * 0.86 * n) / (PI * 2);
+      return add(g.unit, new T.CylinderGeometry(R, R, d.w - 1.5, 72, 1, true).rotateZ(PI / 2), n === 12 ? mat.sixes : mat.tens, { x: mid(d)[0], y: mid(d)[1], z: -R - 1.5, cast: false });
+    });
     g.slider = new T.Group();
     g.slider.position.set(0, mid(r.track)[1], 0);
     add(g.slider, new T.RoundedBoxGeometry(15, 27, 13, 5, 3), mat.key, { z: 8 });
@@ -344,10 +364,15 @@ export async function createScene({ tape, back, air }) {
 
     // Shelf and wall
     const floor = r.shelfY, back = -thick - 14;
-    add(world, new T.PlaneGeometry(6000, 5000), mat.wall, { x: size.w / 2, y: -floor + 500, z: back, cast: false }).geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? 5000 : 6000); });
+    add(world, new T.PlaneGeometry(6000, 5000), wall.material, { x: size.w / 2, y: -floor + 500, z: back, cast: false }).geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? 5000 : 6000); });
     const plank = new T.RoundedBoxGeometry(5200, 46, 190 - back, 4, 5), pu = plank.attributes.uv, pp = plank.attributes.position, pn = plank.attributes.normal;
     for (let i = 0; i < pu.count; i++) pu.setXY(i, pp.getX(i), pn.getY(i) > 0.6 || pn.getY(i) < -0.6 ? pp.getZ(i) : pp.getY(i));
     add(world, plank, mat.shelf, { x: size.w / 2, y: -floor - 23, z: back + (190 - back) / 2 });
+
+    const u2 = wall.u, S2 = (max(size.w, size.h) / 2) * 1.15, half = size.w / 2 / S2, top = (size.h / 2 - r.unit.y) / S2;
+    u2.uScale.value = S2; u2.uMid.value.set(size.w / 2, -size.h / 2); u2.uDeckTop.value = top;
+    sunAt = { x: min(0.62, half * 0.74), y: half > 0.7 ? 0.1 : top + 0.1, k: half > 0.7 ? 1.4 : 0.8 };
+    placeSun();
 
     // The song list, and the case the tape came in
     if (r.list) {
@@ -356,8 +381,8 @@ export async function createScene({ tape, back, air }) {
     }
     if (r.songs) { add(world, slab(r.songs, 2, 4, 0.8), mat.paper); add(world, slab({ ...r.songs, w: 12 }, 2, 16, 1.5), mat.paper, { z: 0.6 }); }
     const cw = r.w * 1.09, ch = r.h * 1.1, cd = r.w * 0.17, box = new T.Group();
-    box.position.set(r.rest.x + r.w * 0.62, -floor + ch / 2 + 1, -cd * 1.05);
-    box.rotation.y = -0.16;
+    box.position.set(r.rest.x + r.w * 0.62, -r.unit.y + ch / 2 + 1, -r.w * 0.36);
+    box.rotation.y = -0.3;
     add(box, new T.RoundedBoxGeometry(cw, ch, 3, 3, 1.4), mat.clear, { z: cd / 2 }).renderOrder = 1;
     add(box, new T.RoundedBoxGeometry(cw, ch, 3, 3, 1.4), mat.clear, { z: -cd / 2 }).renderOrder = 1;
     for (const s of [-1, 1]) {
@@ -396,22 +421,39 @@ export async function createScene({ tape, back, air }) {
 
   // Everything below is called by the deck ----------------------------------------------
   let dirty = true, shadows = true, inAir = false, airUsed = false;
-  const mood = { b: 0 };
-  function setMood(b) {
-    mood.b = b;
-    lamp.intensity = T.MathUtils.lerp(5.4, 3.7, b);
-    lamp.color.set('#ffe6c8').lerp(new T.Color('#ffcb9c'), b);
-    fill.intensity = T.MathUtils.lerp(0.55, 0.12, b);
-    scene.environmentIntensity = T.MathUtils.lerp(0.62, 0.4, b);
-    mat.wall.color.set("#48666a").lerp(new T.Color('#5a483a'), b);
-    if (parts) parts.glow.emissiveIntensity = T.MathUtils.lerp(0.95, 0.72, b);
-    dirty = true;
+  let playing = false;
+  let clock = 0;
+  // Rooms --------------------------------------------------------------------------------
+  const colour = (hex) => new T.Color(hex);
+  const now = { sky: colour('#fff'), glow: colour('#fff'), lamp: colour('#fff'), sun: [0, 0, 0], power: 5, w: PATTERNS.map(() => 0) };
+  // Returns a function that moves from the room as it is now to the next one, 0 to 1.
+  function setRoom(room) {
+    const [kind, glow, strength] = room.light;
+    const to = { sky: colour(room.sky), glow: colour(glow), lamp: colour(room.lamp[0]), sun: room.sun, power: room.lamp[1], w: PATTERNS.map((n) => (n === kind ? strength : 0)) };
+    const from = { ...now, w: [...now.w] };
+    for (const k of ['sky', 'glow', 'lamp']) from[k] = now[k].clone();
+    return (t) => {
+      for (const k of ['sky', 'glow', 'lamp']) now[k].lerpColors(from[k], to[k], t);
+      now.power = from.power + (to.power - from.power) * t;
+      now.sun = from.sun.map((a, i) => a + (to.sun[i] - a) * t);
+      now.w = from.w.map((a, i) => a + (to.w[i] - a) * t);
+      wall.u.uSky.value.copy(now.sky); placeSun(); wall.u.uGlow.value.copy(now.glow); wall.u.uW.value = now.w;
+      lamp.color.copy(now.lamp); lamp.intensity = now.power;
+      fill.color.copy(now.sky); fill.intensity = 0.32 * now.power;
+      scene.environmentIntensity = 0.42 + 0.065 * now.power;
+      dirty = true;
+    };
   }
-  setMood(0);
+  function placeSun() {
+    const [x, y, lean] = now.sun;
+    wall.u.uAt.value.set(sunAt.x + x * sunAt.k, sunAt.y + y * sunAt.k); wall.u.uLean.value = lean;
+  }
 
   const api = {
     LENS, eye: { x: 0, y: 0 },
-    resize, build, setMood, mood,
+    resize, build, setRoom,
+    counter(values) { parts?.wheels.forEach((w, i) => { w.rotation.x = (values[i] * PI * 2) / (i === 1 ? 12 : 10); }); dirty = true; },
+    still(on) { playing = !on; },
     pose({ x, y, z, rx, ry, rz, turn, lean, jolt, held }) {
       const rad = PI / 180;
       cassette.position.set(x + geo.w / 2, -(y + geo.h / 2), z);
@@ -447,6 +489,9 @@ export async function createScene({ tape, back, air }) {
     render() {
       if (!dirty || !parts) return;
       dirty = false;
+      const now = performance.now();
+      if (playing) wall.u.uT.value += min(0.1, (now - clock) / 1000); // the light only moves while the music does
+      clock = now;
       if (inAir || airUsed) airCtx.clearRect(0, 0, air.width, air.height);
       airUsed = inAir;
       if (inAir) { // the cassette alone, copied to the layer above the page's text

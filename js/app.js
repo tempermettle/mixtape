@@ -2,6 +2,8 @@ import { loadTape, clock } from './data.js';
 import { drawJcard, markCurrent, drawCard } from './cards.js';
 import { createScene } from './scene.js';
 import { createDeck } from './deck.js';
+import { createCounter } from './counter.js';
+import { roomFor } from './rooms.js';
 import { createSilentPlayer } from './player.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -27,9 +29,10 @@ function showTrack(track) {
   if (row.top < box.top) jcard.scrollTop -= box.top - row.top + 12;
   else if (row.bottom > box.bottom) jcard.scrollTop += row.bottom - box.bottom + 12;
 }
-let shownTime = '';
+let shownTime = '', counter = null;
 function showTime(seconds, track) {
   seek.value = seconds;
+  counter?.set(seconds);
   const time = clock(seconds);
   if (time === shownTime) return;
   shownTime = time;
@@ -62,14 +65,15 @@ function layout() {
     track: { x: track.x, y: track.y + track.h / 2 - 3, w: track.w, h: 6 },
     keys: Object.fromEntries($$('[data-key]').map((n) => [n.dataset.key, spot(n)])),
     buttons: Object.fromEntries($$('[data-button]').map((n) => [n.dataset.button, spot(n)])),
-    rest: slot, shelfY: slot.y + slot.h,
+    rest: slot, shelfY: unit.y + unit.h,
     list: drawer.matches ? null : spot(jcard),
     songs: phone.matches ? spot(pull) : null,
   };
-  view.resize(rig.offsetWidth, rig.offsetHeight, phone.matches ? rig.offsetHeight * 0.3 : Math.max(0, unit.y - 90));
+  view.resize(rig.offsetWidth, rig.offsetHeight, unit.y - (phone.matches ? 60 : 90));
   view.build(r);
   view.slider(Number(seek.value) / shownTrack.seconds);
   if (shownKey) view.key('play', 1);
+  counter?.show();
   placeTape();
   return r;
 }
@@ -89,7 +93,7 @@ try {
   console.error(error);
   room.classList.add('flat');
   const nothing = () => {};
-  view = { LENS: 1700, mood: { b: 0 }, resize: nothing, build: nothing, setMood: nothing, pose: nothing, reels: nothing, slider: nothing, key: nothing, snapshot: nothing, render: nothing };
+  view = { LENS: 1700, eye: { x: 0, y: 0 }, setRoom: () => nothing, counter: nothing, still: nothing, resize: nothing, build: nothing, pose: nothing, reels: nothing, slider: nothing, key: nothing, snapshot: nothing, render: nothing };
 }
 const air = $('.air');
 view.fade = () => {
@@ -113,8 +117,18 @@ const letGo = () => { if (held) sink(held, held === 'play' && shownKey ? 1 : 0);
 addEventListener('pointerup', letGo);
 addEventListener('pointercancel', letGo);
 
-let side = start.side;
-view.setMood(side === tape.order[0].side ? 0 : 1);
+// Each song has its own light, and the day drifts from one to the next.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let roomTrack = start;
+view.setRoom(roomFor(start))(1);
+const fade = { t: 1 };
+function changeRoom(track) {
+  roomTrack = track;
+  const step = view.setRoom(roomFor(track));
+  fade.t = 0;
+  gsap.to(fade, { t: 1, duration: 10, ease: 'sine.inOut', overwrite: true, onUpdate: () => step(fade.t) });
+}
+counter = createCounter(view.counter);
 deck = createDeck({
   tape, view, layout, track: start,
   player: createSilentPlayer({ speed: Number(query.get('speed')) || 1 }),
@@ -123,6 +137,8 @@ deck = createDeck({
     showTime(position, track);
     view.slider(position / track.seconds);
     room.dataset.state = state;
+    view.still(state !== 'playing' || calm.matches);
+    if (track !== roomTrack) changeRoom(track);
     room.classList.toggle('ended', ended);
     inDeck = loaded;
     placeTape();
@@ -130,10 +146,6 @@ deck = createDeck({
       shownKey = keyDown;
       $('[data-key=play]').setAttribute('aria-pressed', keyDown);
       if (held !== 'play') sink('play', keyDown ? 1 : 0);
-    }
-    if (track.side !== side) {
-      side = track.side;
-      gsap.to(view.mood, { b: side === tape.order[0].side ? 0 : 1, duration: 0.9, ease: 'sine.inOut', overwrite: true, onUpdate() { view.setMood(view.mood.b); } });
     }
   },
 });

@@ -51,7 +51,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     const { w, h, bay, rest } = r;
     geo = {
       w, h, deep: w * 0.1, bay, small: r.small,
-      rest: { x: rest.x, y: rest.y, z: w * 0.16, rx: 7, ry: 20 },
+      rest: { x: rest.x, y: rest.y, z: -w * 0.17, rx: 7, ry: 14 },
       front: { x: bay.x + (bay.w - w) / 2, y: bay.y + (bay.h - h) / 2 + h * 0.1, z: w * 1.05, rx: -3, ry: 0 },
     };
   }
@@ -72,7 +72,7 @@ export function createDeck({ tape, player, view, layout, track, onChange }) {
     const up = Math.max(p.home, p.grab);
     const hand = {
       x: mix(rest.x, front.x, p.home) + p.dx,
-      y: mix(rest.y, front.y, p.home) - Math.sin(p.home * Math.PI) * h * 0.22 + p.dy - p.bob * h * 0.07,
+      y: mix(rest.y, front.y, p.home) - Math.sin(p.home * Math.PI) * h * 0.4 + p.dy - p.bob * h * 0.07,
       z: mix(rest.z, front.z, p.home) + p.grab * w * 0.25 + p.bob * w * 0.12,
       rx: mix(rest.rx, front.rx, up), ry: mix(rest.ry, front.ry, up),
     };
